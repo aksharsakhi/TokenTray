@@ -2,6 +2,7 @@ import React from "react";
 import { Account, ProviderFilter } from "../types/account";
 import { SummaryStats } from "../hooks/useTokenTray";
 import { formatCompactDuration } from "../utils/time";
+import { ProviderIcon } from "./ProviderIcon";
 
 interface SummaryBarProps {
   stats: SummaryStats;
@@ -171,6 +172,7 @@ export const SummaryBar: React.FC<SummaryBarProps> = ({
                     : undefined
                 }
               >
+                {item !== "All" && <ProviderIcon provider={item} size="sm" />}
                 <span>{item}</span>
                 <span
                   className={`tabular-nums text-[11px] px-1.5 py-0.2 rounded-full ${

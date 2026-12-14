@@ -6,6 +6,7 @@ import {
   getPresetsForProvider,
   PROVIDERS,
 } from "../utils/presets";
+import { ProviderIcon } from "./ProviderIcon";
 
 interface AddAccountModalProps {
   editingAccount: Account | null;
@@ -172,7 +173,7 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
                     key={p}
                     type="button"
                     onClick={() => handleProviderChange(p)}
-                    className={`apple-press py-1.5 px-1.5 rounded-[7px] text-[11px] font-medium truncate cursor-pointer ${
+                    className={`apple-press py-1.5 px-1.5 rounded-[7px] text-[11px] font-medium truncate cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                       active
                         ? "text-[var(--text-primary)] shadow-xs"
                         : "text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
@@ -183,7 +184,10 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
                         : undefined
                     }
                   >
-                    {p === "ChatGPT / Codex" ? "Codex / GPT" : p}
+                    <ProviderIcon provider={p} size="sm" />
+                    <span className="truncate">
+                      {p === "ChatGPT / Codex" ? "Codex" : p}
+                    </span>
                   </button>
                 );
               })}
