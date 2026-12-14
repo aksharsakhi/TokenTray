@@ -8,14 +8,15 @@ export const PROVIDERS: Provider[] = [
 ];
 
 export const PLAN_PRESETS: PlanPreset[] = [
-  // Gemini
+  // Gemini (Google AI)
   {
     provider: "Gemini",
     planTier: "Free",
     sessionEnabled: true,
     sessionDurationMinutes: 300,
     weeklyEnabled: false,
-    description: "5h session window + optional weekly cap",
+    weeklyDurationDays: 7,
+    description: "5h rolling compute window · baseline limit + optional weekly cap",
   },
   {
     provider: "Gemini",
@@ -23,7 +24,8 @@ export const PLAN_PRESETS: PlanPreset[] = [
     sessionEnabled: true,
     sessionDurationMinutes: 300,
     weeklyEnabled: false,
-    description: "5h session window + optional weekly cap",
+    weeklyDurationDays: 7,
+    description: "5h rolling compute window · 2× compute allowance + weekly cap",
   },
   {
     provider: "Gemini",
@@ -31,7 +33,8 @@ export const PLAN_PRESETS: PlanPreset[] = [
     sessionEnabled: true,
     sessionDurationMinutes: 300,
     weeklyEnabled: false,
-    description: "5h session window + optional weekly cap",
+    weeklyDurationDays: 7,
+    description: "5h rolling compute window · 4× compute allowance + weekly cap",
   },
   {
     provider: "Gemini",
@@ -39,33 +42,46 @@ export const PLAN_PRESETS: PlanPreset[] = [
     sessionEnabled: true,
     sessionDurationMinutes: 300,
     weeklyEnabled: false,
-    description: "5h session window + optional weekly cap",
+    weeklyDurationDays: 7,
+    description: "5h rolling compute window · 5×–20× Pro allowance + weekly cap",
+  },
+  {
+    provider: "Gemini",
+    planTier: "AI Studio",
+    sessionEnabled: true,
+    sessionDurationMinutes: 1440,
+    weeklyEnabled: false,
+    weeklyDurationDays: 7,
+    description: "24h daily API free-tier ceiling (resets midnight PT)",
   },
 
-  // Claude
+  // Claude (Anthropic)
   {
     provider: "Claude",
     planTier: "Free",
     sessionEnabled: true,
     sessionDurationMinutes: 300,
     weeklyEnabled: false,
-    description: "5h session window + optional weekly cap",
+    weeklyDurationDays: 7,
+    description: "5h rolling session window shared across web & app",
   },
   {
     provider: "Claude",
     planTier: "Pro",
     sessionEnabled: true,
     sessionDurationMinutes: 300,
-    weeklyEnabled: false,
-    description: "5h session window + optional weekly cap",
+    weeklyEnabled: true,
+    weeklyDurationDays: 7,
+    description: "5h rolling session + weekly cap (1× baseline across Claude & Code)",
   },
   {
     provider: "Claude",
-    planTier: "Max",
+    planTier: "Max (5x)",
     sessionEnabled: true,
     sessionDurationMinutes: 300,
-    weeklyEnabled: false,
-    description: "5h session window + optional weekly cap",
+    weeklyEnabled: true,
+    weeklyDurationDays: 7,
+    description: "5h rolling session + weekly cap (5× Pro usage pool)",
   },
   {
     provider: "Claude",
@@ -73,17 +89,28 @@ export const PLAN_PRESETS: PlanPreset[] = [
     sessionEnabled: false,
     sessionDurationMinutes: 300,
     weeklyEnabled: true,
-    description: "Weekly cap only (5h session off)",
+    weeklyDurationDays: 7,
+    description: "Weekly cap only (10×–20× Pro · removes 5h session lock)",
   },
 
-  // ChatGPT / Codex
+  // ChatGPT / Codex (OpenAI)
+  {
+    provider: "ChatGPT / Codex",
+    planTier: "Free",
+    sessionEnabled: true,
+    sessionDurationMinutes: 300,
+    weeklyEnabled: false,
+    weeklyDurationDays: 7,
+    description: "5h rolling reasoning & message window",
+  },
   {
     provider: "ChatGPT / Codex",
     planTier: "Plus",
     sessionEnabled: true,
     sessionDurationMinutes: 300,
-    weeklyEnabled: false,
-    description: "5h session window + optional weekly cap",
+    weeklyEnabled: true,
+    weeklyDurationDays: 7,
+    description: "5h rolling Codex/Work window + weekly agentic cap",
   },
   {
     provider: "ChatGPT / Codex",
@@ -91,7 +118,17 @@ export const PLAN_PRESETS: PlanPreset[] = [
     sessionEnabled: false,
     sessionDurationMinutes: 300,
     weeklyEnabled: true,
-    description: "Weekly cap only (5h session off)",
+    weeklyDurationDays: 7,
+    description: "Weekly/capacity cap only (no 5h Codex window throttle)",
+  },
+  {
+    provider: "ChatGPT / Codex",
+    planTier: "Team",
+    sessionEnabled: true,
+    sessionDurationMinutes: 180,
+    weeklyEnabled: true,
+    weeklyDurationDays: 7,
+    description: "3h workspace rolling window + weekly capacity cap",
   },
 
   // Custom
@@ -101,7 +138,8 @@ export const PLAN_PRESETS: PlanPreset[] = [
     sessionEnabled: true,
     sessionDurationMinutes: 300,
     weeklyEnabled: false,
-    description: "Custom reset duration or exact reset time",
+    weeklyDurationDays: 7,
+    description: "Set any custom cooling period (hours, minutes, or days)",
   },
 ];
 
@@ -140,6 +178,7 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
       },
       weeklyWindow: {
         enabled: false,
+        durationDays: 7,
         startedAt: null,
         resetAt: null,
       },
@@ -161,6 +200,7 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
       },
       weeklyWindow: {
         enabled: false,
+        durationDays: 7,
         startedAt: null,
         resetAt: null,
       },
@@ -182,6 +222,7 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
       },
       weeklyWindow: {
         enabled: false,
+        durationDays: 7,
         startedAt: null,
         resetAt: null,
       },
@@ -203,6 +244,7 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
       },
       weeklyWindow: {
         enabled: false,
+        durationDays: 7,
         startedAt: null,
         resetAt: null,
       },
@@ -224,6 +266,7 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
       },
       weeklyWindow: {
         enabled: false,
+        durationDays: 7,
         startedAt: null,
         resetAt: null,
       },
@@ -245,6 +288,7 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
       },
       weeklyWindow: {
         enabled: false,
+        durationDays: 7,
         startedAt: null,
         resetAt: null,
       },
@@ -266,6 +310,7 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
       },
       weeklyWindow: {
         enabled: false,
+        durationDays: 7,
         startedAt: null,
         resetAt: null,
       },
@@ -286,7 +331,8 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
         resetAt: null,
       },
       weeklyWindow: {
-        enabled: false,
+        enabled: true,
+        durationDays: 7,
         startedAt: null,
         resetAt: null,
       },
@@ -307,7 +353,8 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
         resetAt: minsFromNow(100),
       },
       weeklyWindow: {
-        enabled: false,
+        enabled: true,
+        durationDays: 7,
         startedAt: null,
         resetAt: null,
       },

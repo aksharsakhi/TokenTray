@@ -87,7 +87,7 @@ export const AccountRow: React.FC<AccountRowProps> = ({
         activeStartedAt,
         activeResetAt,
         status === "weekly_cap"
-          ? 7 * 24 * 60
+          ? (account.weeklyWindow.durationDays ?? 7) * 24 * 60
           : account.sessionWindow.durationMinutes,
         nowMs
       )

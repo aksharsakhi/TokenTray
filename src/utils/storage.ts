@@ -42,6 +42,11 @@ function sanitizeAccount(raw: Partial<Account>): Account | null {
     },
     weeklyWindow: {
       enabled: raw.weeklyWindow?.enabled ?? false,
+      durationDays:
+        typeof raw.weeklyWindow?.durationDays === "number" &&
+        raw.weeklyWindow.durationDays > 0
+          ? raw.weeklyWindow.durationDays
+          : 7,
       startedAt: raw.weeklyWindow?.startedAt ?? null,
       resetAt: raw.weeklyWindow?.resetAt ?? null,
     },

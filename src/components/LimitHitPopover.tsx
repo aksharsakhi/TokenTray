@@ -28,13 +28,15 @@ export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
 
   const [quickInput, setQuickInput] = useState("");
   const [useDateTimePicker, setUseDateTimePicker] = useState(false);
+  const weeklyDays = account.weeklyWindow.durationDays ?? 7;
+
   const [exactDateTime, setExactDateTime] = useState(() =>
     toDatetimeLocalValue(
       new Date(Date.now() + account.sessionWindow.durationMinutes * 60_000)
     )
   );
   const [weeklyDateTime, setWeeklyDateTime] = useState(() =>
-    toDatetimeLocalValue(new Date(Date.now() + 7 * 86_400_000))
+    toDatetimeLocalValue(new Date(Date.now() + weeklyDays * 86_400_000))
   );
   const [showWeeklyPicker, setShowWeeklyPicker] = useState(false);
 
@@ -83,7 +85,7 @@ export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
       );
       onStartSessionCooldown(target);
     } else {
-      const target = new Date(Date.now() + 7 * 86_400_000);
+      const target = new Date(Date.now() + weeklyDays * 86_400_000);
       onStartWeeklyCooldown(target);
     }
     onClose();
@@ -115,7 +117,7 @@ export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
   };
 
   const handleWeeklyQuick = () => {
-    const target = new Date(Date.now() + 7 * 86_400_000);
+    const target = new Date(Date.now() + weeklyDays * 86_400_000);
     onStartWeeklyCooldown(target);
     onClose();
   };
@@ -166,7 +168,7 @@ export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
           <Clock className="w-3.5 h-3.5" />
           {account.sessionWindow.enabled
             ? `Start ${defaultDurationLabel} cooldown`
-            : "Start 7d weekly cooldown"}
+            : `Start ${weeklyDays}d weekly cooldown`}
         </span>
         <span className="text-[11px] opacity-85">1-click</span>
       </button>
@@ -265,7 +267,7 @@ export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
               }}
             >
               <ShieldAlert className="w-3.5 h-3.5" />
-              Weekly Limit Hit (+7d)
+              Weekly Limit Hit (+{weeklyDays}d)
             </button>
             <button
               type="button"

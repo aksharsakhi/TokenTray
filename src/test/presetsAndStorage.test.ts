@@ -3,10 +3,18 @@ import { createDemoAccounts, getPreset } from "../utils/presets";
 import { loadAppData, normalizeLoadedData, saveAppData } from "../utils/storage";
 
 describe("plan presets and demo accounts", () => {
-  it("configures 5h session defaults and weekly-only tiers accurately", () => {
+  it("configures researched session defaults and weekly-only tiers accurately", () => {
     const geminiPro = getPreset("Gemini", "AI Pro");
     expect(geminiPro?.sessionEnabled).toBe(true);
     expect(geminiPro?.sessionDurationMinutes).toBe(300);
+
+    const aiStudio = getPreset("Gemini", "AI Studio");
+    expect(aiStudio?.sessionEnabled).toBe(true);
+    expect(aiStudio?.sessionDurationMinutes).toBe(1440);
+
+    const claudeMax = getPreset("Claude", "Max (5x)");
+    expect(claudeMax?.sessionEnabled).toBe(true);
+    expect(claudeMax?.weeklyEnabled).toBe(true);
 
     const claudeUltra = getPreset("Claude", "Ultra");
     expect(claudeUltra?.sessionEnabled).toBe(false);
@@ -15,6 +23,10 @@ describe("plan presets and demo accounts", () => {
     const gptPro = getPreset("ChatGPT / Codex", "Pro");
     expect(gptPro?.sessionEnabled).toBe(false);
     expect(gptPro?.weeklyEnabled).toBe(true);
+
+    const gptTeam = getPreset("ChatGPT / Codex", "Team");
+    expect(gptTeam?.sessionEnabled).toBe(true);
+    expect(gptTeam?.sessionDurationMinutes).toBe(180);
   });
 
   it("generates the 9 realistic demo accounts", () => {

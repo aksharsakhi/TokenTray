@@ -1,18 +1,21 @@
 import React from "react";
-import { Layers } from "lucide-react";
+import { Layers, Settings } from "lucide-react";
 import { Account, Provider, ProviderFilter } from "../types/account";
 import { SummaryStats } from "../hooks/useTokenTray";
 import { ProviderIcon } from "./ProviderIcon";
 
 export type StatusViewFilter = "all" | "ready" | "cooling";
+export type ActivePage = "accounts" | "settings";
 
 interface SidebarProps {
   accounts: Account[];
   stats: SummaryStats;
+  activePage: ActivePage;
   providerFilter: ProviderFilter;
   statusFilter: StatusViewFilter;
   onSelectProvider: (filter: ProviderFilter) => void;
   onSelectStatus: (status: StatusViewFilter) => void;
+  onOpenSettings: () => void;
   isMacOS: boolean;
 }
 
@@ -26,10 +29,12 @@ const PROVIDER_ITEMS: Provider[] = [
 export const Sidebar: React.FC<SidebarProps> = ({
   accounts,
   stats,
+  activePage,
   providerFilter,
   statusFilter,
   onSelectProvider,
   onSelectStatus,
+  onOpenSettings,
   isMacOS,
 }) => {
   const providerCounts = React.useMemo(() => {
@@ -48,7 +53,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside
       aria-label="Sidebar navigation"
-      className="apple-sidebar w-[216px] shrink-0 border-r border-[var(--border-hairline)] flex flex-col select-none"
+      className="apple-sidebar w-[218px] shrink-0 border-r border-[var(--border-hairline)] flex flex-col select-none"
     >
       {/* Top Window Drag Area (clears macOS traffic lights) */}
       <div
@@ -57,28 +62,43 @@ export const Sidebar: React.FC<SidebarProps> = ({
       />
 
       <div className="flex-1 overflow-y-auto px-2.5 pb-4 flex flex-col gap-5">
-        {/* Library / Overview */}
+        {/* Overview */}
         <div>
           <div className="px-2.5 pb-1.5 text-[11px] font-semibold text-[var(--text-tertiary)]">
             Overview
           </div>
-          <nav className="flex flex-col gap-0.5" role="tablist" aria-label="Account views">
+          <nav
+            className="flex flex-col gap-0.5"
+            role="tablist"
+            aria-label="Account views"
+          >
             <button
               type="button"
               role="tab"
-              aria-selected={providerFilter === "All" && statusFilter === "all"}
+              aria-selected={
+                activePage === "accounts" &&
+                providerFilter === "All" &&
+                statusFilter === "all"
+              }
               onClick={() => {
                 onSelectProvider("All");
                 onSelectStatus("all");
               }}
               className={`apple-press w-full flex items-center justify-between px-2.5 py-[6px] rounded-[7px] text-[13px] cursor-pointer ${
-                providerFilter === "All" && statusFilter === "all"
-                  ? "font-medium text-[var(--text-primary)]"
+                activePage === "accounts" &&
+                providerFilter === "All" &&
+                statusFilter === "all"
+                  ? "font-medium"
                   : "text-[var(--text-secondary)] hover:bg-[var(--bg-sidebar-hover)]"
               }`}
               style={
-                providerFilter === "All" && statusFilter === "all"
-                  ? { backgroundColor: "var(--bg-sidebar-active)", color: "var(--accent)" }
+                activePage === "accounts" &&
+                providerFilter === "All" &&
+                statusFilter === "all"
+                  ? {
+                      backgroundColor: "var(--bg-sidebar-active)",
+                      color: "var(--accent)",
+                    }
                   : undefined
               }
             >
@@ -98,13 +118,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onSelectStatus("ready");
               }}
               className={`apple-press w-full flex items-center justify-between px-2.5 py-[6px] rounded-[7px] text-[13px] cursor-pointer ${
-                statusFilter === "ready"
+                activePage === "accounts" && statusFilter === "ready"
                   ? "font-medium"
                   : "text-[var(--text-secondary)] hover:bg-[var(--bg-sidebar-hover)]"
               }`}
               style={
-                statusFilter === "ready"
-                  ? { backgroundColor: "var(--bg-sidebar-active)", color: "var(--accent)" }
+                activePage === "accounts" && statusFilter === "ready"
+                  ? {
+                      backgroundColor: "var(--bg-sidebar-active)",
+                      color: "var(--accent)",
+                    }
                   : undefined
               }
             >
@@ -128,13 +151,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onSelectStatus("cooling");
               }}
               className={`apple-press w-full flex items-center justify-between px-2.5 py-[6px] rounded-[7px] text-[13px] cursor-pointer ${
-                statusFilter === "cooling"
+                activePage === "accounts" && statusFilter === "cooling"
                   ? "font-medium"
                   : "text-[var(--text-secondary)] hover:bg-[var(--bg-sidebar-hover)]"
               }`}
               style={
-                statusFilter === "cooling"
-                  ? { backgroundColor: "var(--bg-sidebar-active)", color: "var(--accent)" }
+                activePage === "accounts" && statusFilter === "cooling"
+                  ? {
+                      backgroundColor: "var(--bg-sidebar-active)",
+                      color: "var(--accent)",
+                    }
                   : undefined
               }
             >
@@ -158,9 +184,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="px-2.5 pb-1.5 text-[11px] font-semibold text-[var(--text-tertiary)]">
             Providers
           </div>
-          <nav className="flex flex-col gap-0.5" role="tablist" aria-label="Filter by AI provider">
+          <nav
+            className="flex flex-col gap-0.5"
+            role="tablist"
+            aria-label="Filter by AI provider"
+          >
             {PROVIDER_ITEMS.map((provider) => {
-              const selected = providerFilter === provider;
+              const selected =
+                activePage === "accounts" && providerFilter === provider;
               return (
                 <button
                   key={provider}
@@ -173,12 +204,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }}
                   className={`apple-press w-full flex items-center justify-between px-2.5 py-[6px] rounded-[7px] text-[13px] cursor-pointer ${
                     selected
-                      ? "font-medium"
+                      ? "font-medium text-[var(--text-primary)]"
                       : "text-[var(--text-secondary)] hover:bg-[var(--bg-sidebar-hover)]"
                   }`}
                   style={
                     selected
-                      ? { backgroundColor: "var(--bg-sidebar-active)", color: "var(--accent)" }
+                      ? { backgroundColor: "var(--bg-sidebar-active)" }
                       : undefined
                   }
                 >
@@ -193,6 +224,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
               );
             })}
           </nav>
+        </div>
+
+        {/* System / Settings */}
+        <div>
+          <div className="px-2.5 pb-1.5 text-[11px] font-semibold text-[var(--text-tertiary)]">
+            System
+          </div>
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className={`apple-press w-full flex items-center gap-2 px-2.5 py-[6px] rounded-[7px] text-[13px] cursor-pointer ${
+              activePage === "settings"
+                ? "font-medium"
+                : "text-[var(--text-secondary)] hover:bg-[var(--bg-sidebar-hover)]"
+            }`}
+            style={
+              activePage === "settings"
+                ? {
+                    backgroundColor: "var(--bg-sidebar-active)",
+                    color: "var(--accent)",
+                  }
+                : undefined
+            }
+          >
+            <Settings className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Settings</span>
+          </button>
         </div>
       </div>
     </aside>

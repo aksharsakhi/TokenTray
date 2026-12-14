@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ChevronLeft,
   Monitor,
   Moon,
   PanelLeft,
@@ -11,11 +12,11 @@ import {
 } from "lucide-react";
 import { AccountRow } from "./components/AccountRow";
 import { AddAccountModal } from "./components/AddAccountModal";
-import { SettingsDrawer } from "./components/SettingsDrawer";
-import { Sidebar, StatusViewFilter } from "./components/Sidebar";
+import { SettingsPage } from "./components/SettingsPage";
+import { ActivePage, Sidebar, StatusViewFilter } from "./components/Sidebar";
 import { SummaryBar } from "./components/SummaryBar";
 import { useTokenTray } from "./hooks/useTokenTray";
-import { Account, ThemePreference } from "./types/account";
+import { Account, ProviderFilter, ThemePreference } from "./types/account";
 import {
   exportAccountsToFile,
   importAccountsFromFile,
@@ -49,11 +50,11 @@ export function App() {
   } = useTokenTray();
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [activePage, setActivePage] = useState<ActivePage>("accounts");
   const [statusFilter, setStatusFilter] = useState<StatusViewFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingAccount, setEditingAccount] = useState<Account | null>(null);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [openPopoverAccountId, setOpenPopoverAccountId] = useState<
     string | null
   >(null);
@@ -78,12 +79,16 @@ export function App() {
     return () => media.removeEventListener("change", applyTheme);
   }, [settings.theme]);
 
-  // Global Cmd/Ctrl+F focuses search field
+  // Global Cmd/Ctrl+F focuses search field & Cmd/Ctrl+, opens settings page
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") {
         e.preventDefault();
-        searchInputRef.current?.focus();
+        setActivePage("accounts");
+        window.setTimeout(() => searchInputRef.current?.focus(), 0);
+      } else if ((e.metaKey || e.ctrlKey) && e.key === ",") {
+        e.preventDefault();
+        setActivePage("settings");
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -109,7 +114,7 @@ export function App() {
           setIsAddModalOpen(true);
         }),
         listen("menu:open-settings", () => {
-          setIsSettingsOpen(true);
+          setActivePage("settings");
         }),
         listen("menu:export", () => {
           void exportAccountsToFile(accountsRef.current);
@@ -169,11 +174,22 @@ export function App() {
   }, [visibleAccounts, nowMs]);
 
   const viewTitle = useMemo(() => {
+    if (activePage === "settings") return "Settings";
     if (statusFilter === "ready") return "Ready Now";
     if (statusFilter === "cooling") return "Cooling Down";
     if (filter === "All") return "All Accounts";
     return filter;
-  }, [filter, statusFilter]);
+  }, [activePage, filter, statusFilter]);
+
+  const handleSelectProvider = (nextFilter: ProviderFilter) => {
+    setFilter(nextFilter);
+    setActivePage("accounts");
+  };
+
+  const handleSelectStatus = (nextStatus: StatusViewFilter) => {
+    setStatusFilter(nextStatus);
+    setActivePage("accounts");
+  };
 
   const handleSaveAccount = (
     data: Omit<Account, "id">,
@@ -212,10 +228,12 @@ export function App() {
         <Sidebar
           accounts={accounts}
           stats={stats}
+          activePage={activePage}
           providerFilter={filter}
           statusFilter={statusFilter}
-          onSelectProvider={setFilter}
-          onSelectStatus={setStatusFilter}
+          onSelectProvider={handleSelectProvider}
+          onSelectStatus={handleSelectStatus}
+          onOpenSettings={() => setActivePage("settings")}
           isMacOS={isMacOS}
         />
       )}
@@ -240,38 +258,52 @@ export function App() {
               <PanelLeft className="w-4 h-4" />
             </button>
 
+            {activePage === "settings" && (
+              <button
+                type="button"
+                onClick={() => setActivePage("accounts")}
+                title="Back to Accounts"
+                aria-label="Back to Accounts"
+                className="apple-press inline-flex items-center gap-0.5 px-1.5 py-1 rounded-[7px] text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Accounts</span>
+              </button>
+            )}
+
             <h1 className="text-[14px] font-semibold tracking-[-0.015em] text-[var(--text-primary)] truncate">
               {viewTitle}
             </h1>
           </div>
 
           <div className="flex items-center gap-1.5">
-            {/* macOS NSSearchField style inline search */}
-            <div className="relative hidden sm:flex items-center">
-              <Search
-                className="w-3.5 h-3.5 text-[var(--text-tertiary)] absolute left-2.5 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search"
-                aria-label="Search accounts"
-                className="w-[168px] focus:w-[210px] transition-[width] duration-150 pl-7 pr-6 py-1 rounded-[7px] text-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface-secondary)] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] select-text"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  aria-label="Clear search"
-                  className="absolute right-1.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
+            {activePage === "accounts" && (
+              <div className="relative hidden sm:flex items-center">
+                <Search
+                  className="w-3.5 h-3.5 text-[var(--text-tertiary)] absolute left-2.5 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search"
+                  aria-label="Search accounts"
+                  className="w-[168px] focus:w-[210px] transition-[width] duration-150 pl-7 pr-6 py-1 rounded-[7px] text-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface-secondary)] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] select-text"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="Clear search"
+                    className="absolute right-1.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+            )}
 
             <button
               type="button"
@@ -285,10 +317,19 @@ export function App() {
 
             <button
               type="button"
-              onClick={() => setIsSettingsOpen(true)}
+              onClick={() =>
+                setActivePage((prev) =>
+                  prev === "settings" ? "accounts" : "settings"
+                )
+              }
               title="Settings (⌘,)"
               aria-label="Open settings"
-              className="apple-press w-7 h-7 rounded-[7px] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
+              aria-pressed={activePage === "settings"}
+              className={`apple-press w-7 h-7 rounded-[7px] flex items-center justify-center cursor-pointer ${
+                activePage === "settings"
+                  ? "bg-[var(--bg-sidebar-active)] text-[var(--accent)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
+              }`}
             >
               <Settings className="w-[15px] h-[15px]" />
             </button>
@@ -311,165 +352,189 @@ export function App() {
         {/* Scrollable Content */}
         <main className="flex-1 overflow-y-auto px-5 py-4">
           <div className="max-w-[820px] mx-auto">
-            <SummaryBar stats={stats} />
-
-            {!isLoaded ? (
-              <div className="py-16 text-center text-[13px] text-[var(--text-tertiary)]">
-                Loading local accounts…
-              </div>
-            ) : accounts.length === 0 ? (
-              <div
-                className="rounded-[14px] p-9 text-center max-w-[460px] mx-auto mt-8"
-                style={{
-                  backgroundColor: "var(--bg-surface)",
-                  boxShadow: "var(--shadow-group)",
-                }}
-              >
-                <h2 className="text-[15px] font-semibold text-[var(--text-primary)] mb-1.5">
-                  Track your AI limits in one quiet place
-                </h2>
-                <p className="text-[12.5px] text-[var(--text-secondary)] mb-5 leading-relaxed">
-                  Add your Gemini, Claude, ChatGPT / Codex, or custom AI
-                  accounts. Timers and profile hints stay 100% local — zero
-                  login, zero passwords.
-                </p>
-                <div className="flex items-center justify-center gap-2.5 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingAccount(null);
-                      setIsAddModalOpen(true);
-                    }}
-                    className="apple-press inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[8px] text-[12.5px] font-semibold text-white cursor-pointer"
-                    style={{ backgroundColor: "var(--accent)" }}
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    Add First Account
-                  </button>
-                  <button
-                    type="button"
-                    onClick={loadDemoData}
-                    className="apple-press px-3.5 py-1.5 rounded-[8px] text-[12.5px] font-medium border border-[var(--border-strong)] bg-[var(--bg-surface-secondary)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
-                  >
-                    Load Demo Accounts
-                  </button>
-                </div>
-              </div>
-            ) : visibleAccounts.length === 0 ? (
-              <div
-                className="rounded-[12px] p-8 text-center mt-2"
-                style={{
-                  backgroundColor: "var(--bg-surface)",
-                  boxShadow: "var(--shadow-group)",
-                }}
-              >
-                <p className="text-[13px] text-[var(--text-secondary)] mb-3">
-                  No accounts match your current filter.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFilter("All");
-                    setStatusFilter("all");
-                    setSearchQuery("");
-                  }}
-                  className="apple-press px-3 py-1.5 rounded-[7px] text-[12px] font-medium border border-[var(--border-hairline)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
-                >
-                  Show All Accounts
-                </button>
-              </div>
+            {activePage === "settings" ? (
+              <SettingsPage
+                settings={settings}
+                accounts={accounts}
+                onBackToAccounts={() => setActivePage("accounts")}
+                onUpdateSettings={updateSettings}
+                onReplaceAccounts={replaceAllAccounts}
+                onLoadDemo={loadDemoData}
+                onClearAll={clearAllAccounts}
+              />
             ) : (
-              <div className="flex flex-col gap-5 pb-10">
-                {availableAccounts.length > 0 && (
-                  <section aria-label="Available accounts">
-                    <div className="px-1 pb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-tertiary)]">
-                      <span>Available</span>
-                      <span className="tabular-nums">{availableAccounts.length}</span>
-                    </div>
-                    <div
-                      role="list"
-                      className="rounded-[12px] divide-y divide-[var(--border-hairline)]"
-                      style={{
-                        backgroundColor: "var(--bg-surface)",
-                        boxShadow: "var(--shadow-group)",
-                      }}
-                    >
-                      {availableAccounts.map((account, idx) => (
-                        <AccountRow
-                          key={account.id}
-                          account={account}
-                          nowMs={nowMs}
-                          popoverPlacement={
-                            idx < 2 && availableAccounts.length > 2 ? "bottom" : "top"
-                          }
-                          isPopoverOpen={openPopoverAccountId === account.id}
-                          onTogglePopover={() =>
-                            setOpenPopoverAccountId((prev) =>
-                              prev === account.id ? null : account.id
-                            )
-                          }
-                          onClosePopover={() => setOpenPopoverAccountId(null)}
-                          onToggleInUse={toggleInUse}
-                          onStartSessionCooldown={startSessionCooldown}
-                          onStartWeeklyCooldown={startWeeklyCooldown}
-                          onResetNow={resetNow}
-                          onEdit={(acc) => {
-                            setEditingAccount(acc);
-                            setIsAddModalOpen(true);
-                          }}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                )}
+              <>
+                <SummaryBar stats={stats} />
 
-                {coolingAccounts.length > 0 && (
-                  <section aria-label="Cooling down accounts">
-                    <div className="px-1 pb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-tertiary)]">
-                      <span>Cooldown</span>
-                      <span className="tabular-nums">{coolingAccounts.length}</span>
+                {!isLoaded ? (
+                  <div className="py-16 text-center text-[13px] text-[var(--text-tertiary)]">
+                    Loading local accounts…
+                  </div>
+                ) : accounts.length === 0 ? (
+                  <div
+                    className="rounded-[14px] p-9 text-center max-w-[460px] mx-auto mt-8"
+                    style={{
+                      backgroundColor: "var(--bg-surface)",
+                      boxShadow: "var(--shadow-group)",
+                    }}
+                  >
+                    <h2 className="text-[15px] font-semibold text-[var(--text-primary)] mb-1.5">
+                      Track your AI limits in one quiet place
+                    </h2>
+                    <p className="text-[12.5px] text-[var(--text-secondary)] mb-5 leading-relaxed">
+                      Add your Gemini, Claude, ChatGPT / Codex, or custom AI
+                      accounts. Timers and profile hints stay 100% local — zero
+                      login, zero passwords.
+                    </p>
+                    <div className="flex items-center justify-center gap-2.5 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingAccount(null);
+                          setIsAddModalOpen(true);
+                        }}
+                        className="apple-press inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[8px] text-[12.5px] font-semibold text-white cursor-pointer"
+                        style={{ backgroundColor: "var(--accent)" }}
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Add First Account
+                      </button>
+                      <button
+                        type="button"
+                        onClick={loadDemoData}
+                        className="apple-press px-3.5 py-1.5 rounded-[8px] text-[12.5px] font-medium border border-[var(--border-strong)] bg-[var(--bg-surface-secondary)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
+                      >
+                        Load Demo Accounts
+                      </button>
                     </div>
-                    <div
-                      role="list"
-                      className="rounded-[12px] divide-y divide-[var(--border-hairline)]"
-                      style={{
-                        backgroundColor: "var(--bg-surface)",
-                        boxShadow: "var(--shadow-group)",
+                  </div>
+                ) : visibleAccounts.length === 0 ? (
+                  <div
+                    className="rounded-[12px] p-8 text-center mt-2"
+                    style={{
+                      backgroundColor: "var(--bg-surface)",
+                      boxShadow: "var(--shadow-group)",
+                    }}
+                  >
+                    <p className="text-[13px] text-[var(--text-secondary)] mb-3">
+                      No accounts match your current filter.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilter("All");
+                        setStatusFilter("all");
+                        setSearchQuery("");
                       }}
+                      className="apple-press px-3 py-1.5 rounded-[7px] text-[12px] font-medium border border-[var(--border-hairline)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
                     >
-                      {coolingAccounts.map((account) => (
-                        <AccountRow
-                          key={account.id}
-                          account={account}
-                          nowMs={nowMs}
-                          popoverPlacement="top"
-                          isPopoverOpen={openPopoverAccountId === account.id}
-                          onTogglePopover={() =>
-                            setOpenPopoverAccountId((prev) =>
-                              prev === account.id ? null : account.id
-                            )
-                          }
-                          onClosePopover={() => setOpenPopoverAccountId(null)}
-                          onToggleInUse={toggleInUse}
-                          onStartSessionCooldown={startSessionCooldown}
-                          onStartWeeklyCooldown={startWeeklyCooldown}
-                          onResetNow={resetNow}
-                          onEdit={(acc) => {
-                            setEditingAccount(acc);
-                            setIsAddModalOpen(true);
+                      Show All Accounts
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-5 pb-10">
+                    {availableAccounts.length > 0 && (
+                      <section aria-label="Available accounts">
+                        <div className="px-1 pb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-tertiary)]">
+                          <span>Available</span>
+                          <span className="tabular-nums">
+                            {availableAccounts.length}
+                          </span>
+                        </div>
+                        <div
+                          role="list"
+                          className="rounded-[12px] divide-y divide-[var(--border-hairline)]"
+                          style={{
+                            backgroundColor: "var(--bg-surface)",
+                            boxShadow: "var(--shadow-group)",
                           }}
-                        />
-                      ))}
-                    </div>
-                  </section>
+                        >
+                          {availableAccounts.map((account, idx) => (
+                            <AccountRow
+                              key={account.id}
+                              account={account}
+                              nowMs={nowMs}
+                              popoverPlacement={
+                                idx < 2 && availableAccounts.length > 2
+                                  ? "bottom"
+                                  : "top"
+                              }
+                              isPopoverOpen={openPopoverAccountId === account.id}
+                              onTogglePopover={() =>
+                                setOpenPopoverAccountId((prev) =>
+                                  prev === account.id ? null : account.id
+                                )
+                              }
+                              onClosePopover={() =>
+                                setOpenPopoverAccountId(null)
+                              }
+                              onToggleInUse={toggleInUse}
+                              onStartSessionCooldown={startSessionCooldown}
+                              onStartWeeklyCooldown={startWeeklyCooldown}
+                              onResetNow={resetNow}
+                              onEdit={(acc) => {
+                                setEditingAccount(acc);
+                                setIsAddModalOpen(true);
+                              }}
+                            />
+                          ))}
+                        </div>
+                      </section>
+                    )}
+
+                    {coolingAccounts.length > 0 && (
+                      <section aria-label="Cooling down accounts">
+                        <div className="px-1 pb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-tertiary)]">
+                          <span>Cooldown</span>
+                          <span className="tabular-nums">
+                            {coolingAccounts.length}
+                          </span>
+                        </div>
+                        <div
+                          role="list"
+                          className="rounded-[12px] divide-y divide-[var(--border-hairline)]"
+                          style={{
+                            backgroundColor: "var(--bg-surface)",
+                            boxShadow: "var(--shadow-group)",
+                          }}
+                        >
+                          {coolingAccounts.map((account) => (
+                            <AccountRow
+                              key={account.id}
+                              account={account}
+                              nowMs={nowMs}
+                              popoverPlacement="top"
+                              isPopoverOpen={openPopoverAccountId === account.id}
+                              onTogglePopover={() =>
+                                setOpenPopoverAccountId((prev) =>
+                                  prev === account.id ? null : account.id
+                                )
+                              }
+                              onClosePopover={() =>
+                                setOpenPopoverAccountId(null)
+                              }
+                              onToggleInUse={toggleInUse}
+                              onStartSessionCooldown={startSessionCooldown}
+                              onStartWeeklyCooldown={startWeeklyCooldown}
+                              onResetNow={resetNow}
+                              onEdit={(acc) => {
+                                setEditingAccount(acc);
+                                setIsAddModalOpen(true);
+                              }}
+                            />
+                          ))}
+                        </div>
+                      </section>
+                    )}
+                  </div>
                 )}
-              </div>
+              </>
             )}
           </div>
         </main>
       </div>
 
-      {/* Modals & Drawers */}
+      {/* Add / Edit Account Modal */}
       {isAddModalOpen && (
         <AddAccountModal
           editingAccount={editingAccount}
@@ -479,18 +544,6 @@ export function App() {
           }}
           onSave={handleSaveAccount}
           onDelete={deleteAccount}
-        />
-      )}
-
-      {isSettingsOpen && (
-        <SettingsDrawer
-          settings={settings}
-          accounts={accounts}
-          onClose={() => setIsSettingsOpen(false)}
-          onUpdateSettings={updateSettings}
-          onReplaceAccounts={replaceAllAccounts}
-          onLoadDemo={loadDemoData}
-          onClearAll={clearAllAccounts}
         />
       )}
     </div>

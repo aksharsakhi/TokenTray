@@ -37,7 +37,7 @@ describe("TokenTray App integration", () => {
     fireEvent.submit(quickInput.closest("form")!);
     expect(screen.getByRole("button", { name: /Reset Now/i })).toBeInTheDocument();
 
-    // 5. Switch back to All, test search filter, and add a Custom account via modal
+    // 5. Switch back to All, test search filter, and add a Custom account with manual cooling period
     fireEvent.click(screen.getByRole("tab", { name: /All/i }));
 
     const searchBox = screen.getByLabelText(/Search accounts/i);
@@ -51,15 +51,23 @@ describe("TokenTray App integration", () => {
     const dialog = await screen.findByRole("dialog", { name: /Add AI Account/i });
     const labelInput = within(dialog).getByLabelText(/Account Label or Email/i);
     fireEvent.change(labelInput, { target: { value: "Cursor Pro #1" } });
+
+    const hoursInput = within(dialog).getByLabelText(/Session cooldown hours/i);
+    const minsInput = within(dialog).getByLabelText(/Session cooldown minutes/i);
+    fireEvent.change(hoursInput, { target: { value: "3" } });
+    fireEvent.change(minsInput, { target: { value: "30" } });
+
     fireEvent.submit(labelInput.closest("form")!);
 
     await waitFor(() => {
       expect(screen.getByText("Cursor Pro #1")).toBeInTheDocument();
     });
 
-    // 6. Edit & delete the newly added account
+    // 6. Edit & verify manual cooling period persisted, then delete the account
     fireEvent.click(screen.getByRole("button", { name: /Edit Cursor Pro #1/i }));
     const editDialog = await screen.findByRole("dialog", { name: /Edit Account/i });
+    expect(within(editDialog).getByLabelText(/Session cooldown hours/i)).toHaveValue(3);
+    expect(within(editDialog).getByLabelText(/Session cooldown minutes/i)).toHaveValue(30);
     fireEvent.click(within(editDialog).getByRole("button", { name: /Delete/i }));
     fireEvent.click(within(editDialog).getByRole("button", { name: /Confirm Delete/i }));
 
@@ -67,15 +75,15 @@ describe("TokenTray App integration", () => {
       expect(screen.queryByText("Cursor Pro #1")).not.toBeInTheDocument();
     });
 
-    // 7. Open Settings, toggle Dark theme, and Clear All Accounts
+    // 7. Open Settings Page, toggle Dark theme, and Clear All Accounts
     fireEvent.click(screen.getByRole("button", { name: /Open settings/i }));
-    const settingsDialog = await screen.findByRole("dialog", { name: /TokenTray Settings/i });
-    fireEvent.click(within(settingsDialog).getByRole("button", { name: /^Dark$/i }));
+    const settingsRegion = await screen.findByRole("region", { name: /TokenTray Settings/i });
+    fireEvent.click(within(settingsRegion).getByRole("button", { name: /^Dark$/i }));
     expect(document.documentElement.classList.contains("dark")).toBe(true);
 
-    fireEvent.click(within(settingsDialog).getByRole("button", { name: /Clear All Accounts/i }));
-    fireEvent.click(within(settingsDialog).getByRole("button", { name: /Confirm Clear/i }));
-    fireEvent.click(within(settingsDialog).getByRole("button", { name: /Close settings/i }));
+    fireEvent.click(within(settingsRegion).getByRole("button", { name: /Clear All Accounts/i }));
+    fireEvent.click(within(settingsRegion).getByRole("button", { name: /Confirm Clear/i }));
+    fireEvent.click(within(settingsRegion).getByRole("button", { name: /^Done$/i }));
 
     expect(
       await screen.findByText(/Track your AI limits in one quiet place/i)

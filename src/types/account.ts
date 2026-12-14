@@ -13,6 +13,7 @@ export interface SessionWindow {
 
 export interface WeeklyWindow {
   enabled: boolean;
+  durationDays?: number;
   startedAt?: string | null;
   resetAt: string | null;
 }
@@ -50,5 +51,6 @@ export interface PlanPreset {
   sessionEnabled: boolean;
   sessionDurationMinutes: number;
   weeklyEnabled: boolean;
+  weeklyDurationDays: number;
   description: string;
 }
