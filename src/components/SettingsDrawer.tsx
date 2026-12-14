@@ -16,6 +16,7 @@ import {
   importAccountsFromFile,
 } from "../utils/storage";
 import { sendResetNotification } from "../utils/tauriBridge";
+import { AppleSwitch } from "./AppleSwitch";
 
 interface SettingsDrawerProps {
   settings: AppSettings;
@@ -189,16 +190,12 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                     Alert when cooled-down accounts become Ready
                   </div>
                 </div>
-                <input
-                  type="checkbox"
+                <AppleSwitch
                   checked={settings.notificationsEnabled}
-                  onChange={(e) =>
-                    onUpdateSettings({
-                      notificationsEnabled: e.target.checked,
-                    })
+                  onChange={(checked) =>
+                    onUpdateSettings({ notificationsEnabled: checked })
                   }
-                  aria-label="Toggle OS reset notifications"
-                  className="accent-[var(--accent)] w-4 h-4 cursor-pointer"
+                  ariaLabel="Toggle OS reset notifications"
                 />
               </div>
 
@@ -211,14 +208,12 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                     Start TokenTray automatically in the menu bar
                   </div>
                 </div>
-                <input
-                  type="checkbox"
+                <AppleSwitch
                   checked={settings.launchAtStartup}
-                  onChange={(e) =>
-                    onUpdateSettings({ launchAtStartup: e.target.checked })
+                  onChange={(checked) =>
+                    onUpdateSettings({ launchAtStartup: checked })
                   }
-                  aria-label="Toggle launch at startup"
-                  className="accent-[var(--accent)] w-4 h-4 cursor-pointer"
+                  ariaLabel="Toggle launch at startup"
                 />
               </div>
 

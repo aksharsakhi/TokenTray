@@ -37,8 +37,15 @@ describe("TokenTray App integration", () => {
     fireEvent.submit(quickInput.closest("form")!);
     expect(screen.getByRole("button", { name: /Reset Now/i })).toBeInTheDocument();
 
-    // 5. Switch back to All and add a Custom account via modal
+    // 5. Switch back to All, test search filter, and add a Custom account via modal
     fireEvent.click(screen.getByRole("tab", { name: /All/i }));
+
+    const searchBox = screen.getByLabelText(/Search accounts/i);
+    fireEvent.change(searchBox, { target: { value: "outlook" } });
+    expect(screen.getByText("akshar.dev@outlook.com")).toBeInTheDocument();
+    expect(screen.queryByText("akshar.work@gmail.com")).not.toBeInTheDocument();
+    fireEvent.change(searchBox, { target: { value: "" } });
+
     fireEvent.click(screen.getByRole("button", { name: /Add Account/i }));
 
     const dialog = await screen.findByRole("dialog", { name: /Add AI Account/i });

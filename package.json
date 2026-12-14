@@ -1,7 +1,7 @@
 {
   "name": "tokentray",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Offline-first AI subscription usage and cooldown timer tracker",
   "type": "module",
   "scripts": {

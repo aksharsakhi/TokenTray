@@ -10,6 +10,7 @@ import {
 
 interface LimitHitPopoverProps {
   account: Account;
+  placement?: "top" | "bottom";
   onClose: () => void;
   onStartSessionCooldown: (resetAt: Date) => void;
   onStartWeeklyCooldown: (resetAt: Date) => void;
@@ -17,6 +18,7 @@ interface LimitHitPopoverProps {
 
 export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
   account,
+  placement = "bottom",
   onClose,
   onStartSessionCooldown,
   onStartWeeklyCooldown,
@@ -127,12 +129,17 @@ export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
     }
   };
 
+  const positionClass =
+    placement === "bottom"
+      ? "top-full mt-2 origin-top-right"
+      : "bottom-full mb-2 origin-bottom-right";
+
   return (
     <div
       ref={popoverRef}
       role="dialog"
       aria-label={`Set limit cooldown for ${account.label}`}
-      className="apple-popover absolute right-0 bottom-full mb-2 w-[296px] rounded-[12px] p-3 z-30 origin-bottom-right"
+      className={`apple-popover absolute right-0 ${positionClass} w-[296px] rounded-[12px] p-3 z-30`}
     >
       <div className="flex items-center justify-between mb-2.5">
         <span className="text-[12px] font-semibold text-[var(--text-primary)]">

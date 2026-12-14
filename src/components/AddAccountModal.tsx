@@ -6,6 +6,7 @@ import {
   getPresetsForProvider,
   PROVIDERS,
 } from "../utils/presets";
+import { AppleSwitch } from "./AppleSwitch";
 import { ProviderIcon } from "./ProviderIcon";
 
 interface AddAccountModalProps {
@@ -314,15 +315,16 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
             style={{ backgroundColor: "var(--bg-surface-secondary)" }}
           >
             <div className="flex items-center justify-between gap-2">
-              <label className="flex items-center gap-2 text-[12px] font-medium text-[var(--text-primary)] cursor-pointer">
-                <input
-                  type="checkbox"
+              <div className="flex items-center gap-2.5">
+                <AppleSwitch
                   checked={sessionEnabled}
-                  onChange={(e) => setSessionEnabled(e.target.checked)}
-                  className="accent-[var(--accent)] w-3.5 h-3.5"
+                  onChange={setSessionEnabled}
+                  ariaLabel="Toggle session cooldown window"
                 />
-                Session cooldown window
-              </label>
+                <span className="text-[12px] font-medium text-[var(--text-primary)]">
+                  Session cooldown window
+                </span>
+              </div>
               {sessionEnabled && (
                 <div className="flex items-center gap-1.5">
                   <input
@@ -343,27 +345,25 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
             </div>
 
             <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2 text-[12px] font-medium text-[var(--text-primary)] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={weeklyEnabled}
-                  onChange={(e) => setWeeklyEnabled(e.target.checked)}
-                  className="accent-[var(--accent)] w-3.5 h-3.5"
-                />
+              <span className="text-[12px] font-medium text-[var(--text-primary)]">
                 Weekly cap tracking enabled
-              </label>
+              </span>
+              <AppleSwitch
+                checked={weeklyEnabled}
+                onChange={setWeeklyEnabled}
+                ariaLabel="Toggle weekly cap tracking"
+              />
             </div>
 
-            <div className="flex items-center justify-between pt-1 border-t border-[var(--border-hairline)]">
-              <label className="flex items-center gap-2 text-[12px] font-medium text-[var(--text-primary)] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={notifyOnReset}
-                  onChange={(e) => setNotifyOnReset(e.target.checked)}
-                  className="accent-[var(--accent)] w-3.5 h-3.5"
-                />
+            <div className="flex items-center justify-between pt-2 border-t border-[var(--border-hairline)]">
+              <span className="text-[12px] font-medium text-[var(--text-primary)]">
                 Notify when timer resets
-              </label>
+              </span>
+              <AppleSwitch
+                checked={notifyOnReset}
+                onChange={setNotifyOnReset}
+                ariaLabel="Toggle notify on reset"
+              />
             </div>
           </div>
 

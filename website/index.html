@@ -3,56 +3,55 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TokenTray — Offline AI Usage & Cooldown Tracker for macOS & Windows</title>
+    <title>TokenTray — Native AI Quota & Cooldown Tracker for macOS & Windows</title>
     <meta
       name="description"
-      content="Track multiple Gemini, Claude, ChatGPT / Codex, and custom AI subscription accounts, rolling 5-hour cooldowns, and weekly caps. 100% offline, no login, no passwords."
+      content="A quiet, offline-first macOS Menu Bar and Windows System Tray utility for tracking Gemini, Claude, ChatGPT / Codex, and custom AI cooldowns. No user login, no passwords."
     />
     <link rel="icon" type="image/png" href="./icon.png" />
     <style>
       :root {
         color-scheme: light dark;
-        --bg-page: #f5f5f7;
+        --bg-page: #ffffff;
+        --bg-subtle: #f5f5f7;
         --bg-surface: #ffffff;
-        --bg-surface-2: #f2f2f7;
-        --bg-nav: rgba(245, 245, 247, 0.8);
+        --bg-sidebar: #f2f2f7;
+        --bg-nav: rgba(255, 255, 255, 0.82);
         --border: rgba(0, 0, 0, 0.08);
         --border-strong: rgba(0, 0, 0, 0.14);
         --text-primary: #1d1d1f;
-        --text-secondary: #515154;
-        --text-tertiary: #6e6e73;
+        --text-secondary: #48484a;
+        --text-tertiary: #86868b;
         --accent: #007aff;
         --accent-hover: #0066d6;
-        --accent-tint: rgba(0, 122, 255, 0.11);
-        --green: #1f8f3d;
+        --accent-tint: rgba(0, 122, 255, 0.12);
+        --green: #1b8738;
         --green-dot: #34c759;
-        --green-bg: rgba(52, 199, 89, 0.13);
+        --green-bg: rgba(52, 199, 89, 0.12);
         --blue: #0066d6;
         --blue-dot: #007aff;
-        --blue-bg: rgba(0, 122, 255, 0.12);
-        --amber: #b25e00;
+        --blue-bg: rgba(0, 122, 255, 0.11);
+        --amber: #ad5c00;
         --amber-dot: #ff9f0a;
-        --amber-bg: rgba(255, 159, 10, 0.14);
-        --red: #c9261d;
-        --red-dot: #ff3b30;
-        --red-bg: rgba(255, 59, 48, 0.12);
-        --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 0 0 1px var(--border);
-        --shadow-window: 0 28px 80px rgba(0, 0, 0, 0.14), 0 0 0 1px var(--border);
+        --amber-bg: rgba(255, 159, 10, 0.13);
+        --shadow-window: 0 30px 90px rgba(0, 0, 0, 0.12), 0 0 0 1px var(--border);
+        --shadow-group: 0 0 0 1px var(--border), 0 1px 2px rgba(0, 0, 0, 0.03);
       }
 
       html.dark {
         --bg-page: #141416;
-        --bg-surface: #242426;
-        --bg-surface-2: #1c1c1e;
-        --bg-nav: rgba(20, 20, 22, 0.82);
-        --border: rgba(255, 255, 255, 0.1);
-        --border-strong: rgba(255, 255, 255, 0.18);
+        --bg-subtle: #18181a;
+        --bg-surface: #232325;
+        --bg-sidebar: #1f1f22;
+        --bg-nav: rgba(20, 20, 22, 0.84);
+        --border: rgba(255, 255, 255, 0.09);
+        --border-strong: rgba(255, 255, 255, 0.16);
         --text-primary: #f5f5f7;
-        --text-secondary: #c7c7cc;
-        --text-tertiary: #98989d;
+        --text-secondary: #d1d1d6;
+        --text-tertiary: #8e8e93;
         --accent: #0a84ff;
         --accent-hover: #3399ff;
-        --accent-tint: rgba(10, 132, 255, 0.18);
+        --accent-tint: rgba(10, 132, 255, 0.2);
         --green: #32d74b;
         --green-dot: #30d158;
         --green-bg: rgba(48, 209, 88, 0.16);
@@ -61,17 +60,12 @@
         --blue-bg: rgba(10, 132, 255, 0.18);
         --amber: #ffb340;
         --amber-dot: #ff9f0a;
-        --amber-bg: rgba(255, 159, 10, 0.18);
-        --red: #ff6961;
-        --red-dot: #ff453a;
-        --red-bg: rgba(255, 69, 58, 0.18);
-        --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 0 0 1px var(--border);
-        --shadow-window: 0 32px 90px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border);
+        --amber-bg: rgba(255, 159, 10, 0.16);
+        --shadow-window: 0 36px 100px rgba(0, 0, 0, 0.58), 0 0 0 1px var(--border);
+        --shadow-group: 0 0 0 1px var(--border), 0 1px 2px rgba(0, 0, 0, 0.25);
       }
 
-      * {
-        box-sizing: border-box;
-      }
+      * { box-sizing: border-box; }
 
       body {
         margin: 0;
@@ -82,10 +76,7 @@
         -webkit-font-smoothing: antialiased;
       }
 
-      a {
-        color: inherit;
-        text-decoration: none;
-      }
+      a { color: inherit; text-decoration: none; }
 
       .mono {
         font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -93,12 +84,11 @@
       }
 
       .container {
-        max-width: 1080px;
+        max-width: 980px;
         margin: 0 auto;
         padding: 0 24px;
       }
 
-      /* Sticky Glass Nav */
       nav {
         position: sticky;
         top: 0;
@@ -113,22 +103,22 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        height: 56px;
+        height: 52px;
       }
 
       .brand {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 9px;
         font-weight: 600;
-        font-size: 15px;
+        font-size: 14px;
         letter-spacing: -0.015em;
       }
 
       .brand img {
-        width: 28px;
-        height: 28px;
-        border-radius: 7px;
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
       }
 
       .nav-links {
@@ -139,93 +129,50 @@
         color: var(--text-secondary);
       }
 
-      .nav-links a:hover {
-        color: var(--text-primary);
-      }
+      .nav-links a:hover { color: var(--text-primary); }
 
       .btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 8px;
-        padding: 10px 18px;
-        border-radius: 10px;
-        font-size: 14px;
+        gap: 7px;
+        padding: 9px 17px;
+        border-radius: 9px;
+        font-size: 13.5px;
         font-weight: 600;
         cursor: pointer;
         border: 1px solid transparent;
         transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 140ms ease;
       }
 
-      .btn:active {
-        transform: scale(0.97);
-      }
-
-      .btn-primary {
-        background: var(--accent);
-        color: #fff;
-      }
-
-      .btn-primary:hover {
-        background: var(--accent-hover);
-      }
-
+      .btn:active { transform: scale(0.97); }
+      .btn-primary { background: var(--accent); color: #fff; }
+      .btn-primary:hover { background: var(--accent-hover); }
       .btn-secondary {
-        background: var(--bg-surface);
+        background: var(--bg-subtle);
         color: var(--text-primary);
         border-color: var(--border-strong);
       }
+      .btn-sm { padding: 5px 11px; font-size: 12px; border-radius: 7px; }
 
-      .btn-secondary:hover {
-        background: var(--bg-surface-2);
-      }
-
-      .btn-sm {
-        padding: 6px 12px;
-        font-size: 12px;
-        border-radius: 8px;
-      }
-
-      /* Hero */
       .hero {
         text-align: center;
-        padding: 64px 0 40px;
-      }
-
-      .pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 5px 12px;
-        border-radius: 999px;
-        background: var(--bg-surface);
-        box-shadow: var(--shadow-card);
-        font-size: 12px;
-        font-weight: 500;
-        color: var(--text-secondary);
-        margin-bottom: 20px;
-      }
-
-      .pill-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: var(--green-dot);
+        padding: 60px 0 34px;
       }
 
       h1 {
-        margin: 0 auto 16px;
-        max-width: 720px;
-        font-size: clamp(34px, 5vw, 52px);
+        margin: 0 auto 14px;
+        max-width: 640px;
+        font-size: clamp(32px, 4.6vw, 46px);
         line-height: 1.08;
         letter-spacing: -0.03em;
         font-weight: 700;
       }
 
       .hero-sub {
-        margin: 0 auto 28px;
-        max-width: 600px;
-        font-size: 17px;
+        margin: 0 auto 24px;
+        max-width: 540px;
+        font-size: 16px;
         color: var(--text-secondary);
       }
 
@@ -233,9 +180,9 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 12px;
+        gap: 10px;
         flex-wrap: wrap;
-        margin-bottom: 12px;
+        margin-bottom: 10px;
       }
 
       .release-meta {
@@ -243,149 +190,190 @@
         color: var(--text-tertiary);
       }
 
-      /* Interactive macOS Window Preview */
-      .preview-wrap {
-        margin: 36px auto 64px;
-        background: var(--bg-surface-2);
-        border-radius: 16px;
-        box-shadow: var(--shadow-window);
+      /* Authentic macOS Split-View Window Preview */
+      .mac-window {
+        margin: 34px auto 56px;
+        border-radius: 14px;
         overflow: hidden;
+        box-shadow: var(--shadow-window);
+        display: flex;
+        min-height: 410px;
+        background: var(--bg-subtle);
         text-align: left;
       }
 
-      .preview-toolbar {
-        height: 46px;
-        padding: 0 16px;
+      .mac-sidebar {
+        width: 196px;
+        flex-shrink: 0;
+        background: var(--bg-sidebar);
+        border-right: 1px solid var(--border);
+        padding: 14px 10px;
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        background: var(--bg-surface);
-        border-bottom: 1px solid var(--border);
+        flex-direction: column;
+        gap: 18px;
       }
 
       .traffic-lights {
         display: flex;
-        gap: 8px;
+        gap: 7px;
+        padding: 2px 6px 8px;
       }
 
-      .tl {
-        width: 12px;
-        height: 12px;
-        border-radius: 50%;
-      }
-
+      .tl { width: 11px; height: 11px; border-radius: 50%; }
       .tl-red { background: #ff5f57; }
       .tl-yellow { background: #febc2e; }
       .tl-green { background: #28c840; }
 
-      .preview-body {
-        padding: 20px;
-      }
-
-      .summary-strip {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        background: var(--bg-surface);
-        border-radius: 12px;
-        box-shadow: var(--shadow-card);
-        margin-bottom: 16px;
-        overflow: hidden;
-      }
-
-      .summary-cell {
-        padding: 12px 16px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        border-right: 1px solid var(--border);
-      }
-
-      .summary-cell:last-child {
-        border-right: none;
-      }
-
-      .summary-label {
+      .sb-section {
         font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
+        font-weight: 600;
         color: var(--text-tertiary);
-        font-weight: 600;
+        padding: 0 8px 4px;
       }
 
-      .summary-val {
-        font-size: 20px;
-        font-weight: 600;
-        font-variant-numeric: tabular-nums;
-      }
-
-      .cards-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 12px;
-      }
-
-      .card {
-        background: var(--bg-surface);
-        border-radius: 13px;
-        padding: 14px;
-        box-shadow: var(--shadow-card);
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 12px;
-      }
-
-      .card.in-use {
-        box-shadow: 0 0 0 1.5px var(--blue-dot), 0 4px 16px rgba(0, 122, 255, 0.1);
-      }
-
-      .card-top {
+      .sb-item {
         display: flex;
         align-items: center;
         justify-content: space-between;
+        padding: 6px 8px;
+        border-radius: 7px;
+        font-size: 12.5px;
+        color: var(--text-secondary);
+        cursor: pointer;
+      }
+
+      .sb-item.active {
+        background: var(--accent-tint);
+        color: var(--accent);
+        font-weight: 600;
+      }
+
+      .sb-left {
+        display: flex;
+        align-items: center;
         gap: 8px;
       }
 
-      .badge {
-        display: inline-flex;
+      .mac-main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .mac-toolbar {
+        height: 48px;
+        padding: 0 18px;
+        background: var(--bg-nav);
+        border-bottom: 1px solid var(--border);
+        display: flex;
         align-items: center;
-        gap: 6px;
-        padding: 2px 8px;
-        border-radius: 6px;
-        font-size: 11px;
-        font-weight: 500;
-        background: var(--bg-surface-2);
+        justify-content: space-between;
+      }
+
+      .mac-content {
+        padding: 16px 20px 22px;
+      }
+
+      .status-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 12px;
         color: var(--text-secondary);
+        margin-bottom: 14px;
+      }
+
+      .group-title {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-tertiary);
+        padding: 0 4px 6px;
+      }
+
+      .inset-list {
+        background: var(--bg-surface);
+        border-radius: 11px;
+        box-shadow: var(--shadow-group);
+        overflow: hidden;
+        margin-bottom: 16px;
+      }
+
+      .list-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 11px 14px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .list-row:last-child { border-bottom: none; }
+
+      .row-left {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-width: 0;
+      }
+
+      .icon-well {
+        position: relative;
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        background: var(--bg-subtle);
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .well-dot {
+        position: absolute;
+        bottom: -2px;
+        right: -2px;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        border: 2px solid var(--bg-surface);
       }
 
       .status-pill {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
-        padding: 2px 8px;
-        border-radius: 999px;
-        font-size: 11px;
+        padding: 1px 6px;
+        border-radius: 5px;
+        font-size: 10.5px;
         font-weight: 600;
       }
 
-      .status-dot {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
+      .mini-btn {
+        font-size: 12px;
+        font-weight: 500;
+        padding: 4px 10px;
+        border-radius: 7px;
+        border: 1px solid var(--border-strong);
+        background: var(--bg-surface);
+        color: var(--text-primary);
+        cursor: pointer;
       }
 
-      .card-label {
-        font-size: 14px;
-        font-weight: 600;
-        margin: 6px 0 4px;
-      }
+      .mini-btn:hover { background: var(--bg-subtle); }
 
       .progress-track {
-        height: 4px;
+        width: 96px;
+        height: 3px;
         border-radius: 999px;
-        background: rgba(128, 128, 128, 0.18);
+        background: rgba(128, 128, 128, 0.2);
         overflow: hidden;
-        margin: 8px 0;
+        margin-top: 4px;
+        margin-left: auto;
       }
 
       .progress-fill {
@@ -393,96 +381,41 @@
         border-radius: 999px;
       }
 
-      .card-footer {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding-top: 10px;
+      /* Clean Spec List instead of generic grid */
+      .specs {
         border-top: 1px solid var(--border);
-      }
-
-      .mini-btn {
-        font-size: 12px;
-        font-weight: 500;
-        padding: 5px 10px;
-        border-radius: 7px;
-        border: 1px solid var(--border-strong);
-        background: transparent;
-        color: var(--text-primary);
-        cursor: pointer;
-      }
-
-      .mini-btn:hover {
-        background: var(--bg-surface-2);
-      }
-
-      /* Features */
-      .section-title {
-        font-size: 26px;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        margin: 0 0 8px;
-        text-align: center;
-      }
-
-      .section-sub {
-        color: var(--text-secondary);
-        text-align: center;
-        margin: 0 0 32px;
-        font-size: 15px;
-      }
-
-      .features-grid {
+        padding: 44px 0 56px;
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 16px;
-        margin-bottom: 64px;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 28px 48px;
       }
 
-      .feature-card {
-        background: var(--bg-surface);
-        border-radius: 14px;
-        padding: 20px;
-        box-shadow: var(--shadow-card);
-      }
-
-      .feature-card h3 {
-        margin: 0 0 6px;
-        font-size: 15px;
+      .spec h3 {
+        margin: 0 0 4px;
+        font-size: 14.5px;
         font-weight: 600;
       }
 
-      .feature-card p {
+      .spec p {
         margin: 0;
-        font-size: 13px;
+        font-size: 13.5px;
         color: var(--text-secondary);
       }
 
       footer {
         border-top: 1px solid var(--border);
-        padding: 28px 0 40px;
+        padding: 24px 0 36px;
         font-size: 12px;
         color: var(--text-tertiary);
         display: flex;
         justify-content: space-between;
-        align-items: center;
         flex-wrap: wrap;
         gap: 12px;
       }
 
-      @media (max-width: 820px) {
-        .cards-grid,
-        .features-grid,
-        .summary-strip {
-          grid-template-columns: 1fr;
-        }
-        .summary-cell {
-          border-right: none;
-          border-bottom: 1px solid var(--border);
-        }
-        .summary-cell:last-child {
-          border-bottom: none;
-        }
+      @media (max-width: 760px) {
+        .mac-sidebar { display: none; }
+        .specs { grid-template-columns: 1fr; gap: 20px; }
       }
     </style>
   </head>
@@ -494,23 +427,19 @@
           <span>TokenTray</span>
         </a>
         <div class="nav-links">
-          <a href="#preview">Live Demo</a>
-          <a href="#features">Features</a>
+          <a href="#preview">Preview</a>
+          <a href="#specs">Details</a>
           <a href="https://github.com/aksharsakhi/TokenTray" target="_blank" rel="noreferrer">GitHub</a>
-          <button type="button" id="themeToggle" class="btn btn-secondary btn-sm">Toggle Theme</button>
+          <button type="button" id="themeToggle" class="btn btn-secondary btn-sm">Appearance</button>
         </div>
       </div>
     </nav>
 
     <main class="container">
       <section class="hero">
-        <div class="pill">
-          <span class="pill-dot"></span>
-          <span>100% Offline · No User Login · No Passwords Stored</span>
-        </div>
-        <h1>Track every AI subscription limit in one quiet place.</h1>
+        <h1>Know when every AI account resets.</h1>
         <p class="hero-sub">
-          A lightweight macOS Menu Bar and Windows System Tray utility for Gemini, Claude, ChatGPT / Codex, and custom AI accounts. Know which account is Ready, when cooldowns unlock, and which browser profile to switch to.
+          A lightweight macOS Menu Bar and Windows System Tray tracker for Gemini, Claude, ChatGPT / Codex, and custom tools. 100% offline — no user login, no passwords stored.
         </p>
         <div class="cta-row">
           <a
@@ -533,94 +462,91 @@
         </div>
       </section>
 
-      <!-- Interactive App Preview -->
-      <section id="preview" class="preview-wrap" aria-label="Interactive TokenTray preview">
-        <div class="preview-toolbar">
-          <div style="display:flex;align-items:center;gap:12px">
-            <div class="traffic-lights">
-              <span class="tl tl-red"></span>
-              <span class="tl tl-yellow"></span>
-              <span class="tl tl-green"></span>
-            </div>
-            <strong style="font-size:13px">TokenTray</strong>
-            <span style="font-size:11px;color:var(--text-tertiary)">Interactive Preview (click Limit Hit or Reset Now)</span>
+      <!-- Native macOS Split View Preview -->
+      <section id="preview" class="mac-window" aria-label="Interactive TokenTray preview">
+        <aside class="mac-sidebar">
+          <div class="traffic-lights">
+            <span class="tl tl-red"></span>
+            <span class="tl tl-yellow"></span>
+            <span class="tl tl-green"></span>
           </div>
-          <span class="badge">Local JSON · No Cloud</span>
-        </div>
 
-        <div class="preview-body">
-          <div class="summary-strip">
-            <div class="summary-cell">
-              <div>
-                <div class="summary-label">Ready Now</div>
-                <div style="font-size:12px;color:var(--text-secondary)">Available to switch</div>
-              </div>
-              <div id="demoReadyCount" class="summary-val">2</div>
-            </div>
-            <div class="summary-cell">
-              <div>
-                <div class="summary-label">Cooling Down</div>
-                <div style="font-size:12px;color:var(--text-secondary)">Session timers active</div>
-              </div>
-              <div id="demoCoolingCount" class="summary-val">1</div>
-            </div>
-            <div class="summary-cell">
-              <div>
-                <div class="summary-label">Next Reset</div>
-                <div id="demoNextReset" style="font-size:13px;font-weight:500">Gemini Pro #3 in 24m 10s</div>
-              </div>
+          <div>
+            <div class="sb-section">Overview</div>
+            <div class="sb-item active" data-filter="All">
+              <span class="sb-left">All Accounts</span>
+              <span id="sbAllCount" class="mono">4</span>
             </div>
           </div>
 
-          <div id="demoCards" class="cards-grid"></div>
+          <div>
+            <div class="sb-section">Providers</div>
+            <div class="sb-item" data-filter="Gemini">
+              <span class="sb-left"><span id="sbIconGemini"></span>Gemini</span>
+              <span class="mono">2</span>
+            </div>
+            <div class="sb-item" data-filter="Claude">
+              <span class="sb-left"><span id="sbIconClaude"></span>Claude</span>
+              <span class="mono">1</span>
+            </div>
+            <div class="sb-item" data-filter="ChatGPT / Codex">
+              <span class="sb-left"><span id="sbIconOpenAI"></span>ChatGPT / Codex</span>
+              <span class="mono">1</span>
+            </div>
+          </div>
+        </aside>
+
+        <div class="mac-main">
+          <div class="mac-toolbar">
+            <strong id="toolbarTitle" style="font-size:13.5px">All Accounts</strong>
+            <span style="font-size:11.5px;color:var(--text-tertiary)">Interactive preview — click Limit Hit or Reset Now</span>
+          </div>
+
+          <div class="mac-content">
+            <div class="status-bar">
+              <div style="display:flex;gap:14px">
+                <span><strong id="demoReadyCount">3 Ready</strong></span>
+                <span id="demoCoolingCount">1 Cooling</span>
+              </div>
+              <div id="demoNextReset"></div>
+            </div>
+
+            <div id="demoGroups"></div>
+          </div>
         </div>
       </section>
 
-      <!-- Features -->
-      <section id="features">
-        <h2 class="section-title">Designed like a native Mac utility.</h2>
-        <p class="section-sub">Zero visual clutter, zero accounts or sign-ins, and instant keyboard-friendly controls.</p>
-
-        <div class="features-grid">
-          <div class="feature-card">
-            <h3>No Login, No Passwords</h3>
-            <p>TokenTray never asks you to sign in or store credentials. Accounts, profile hints, and timers are saved locally in <code>tokentray-data.json</code>.</p>
-          </div>
-          <div class="feature-card">
-            <h3>Smart Auto-Sorting</h3>
-            <p>Active <strong>In Use</strong> accounts float to the top, followed by <strong>Ready</strong> accounts, then <strong>Cooling Down</strong> sorted by soonest reset.</p>
-          </div>
-          <div class="feature-card">
-            <h3>Flexible "Limit Hit" Popover</h3>
-            <p>Start a 5-hour cooldown in 1 click, or type natural times like <code>4:30 PM</code> or <code>2h 15m</code> right when an AI site rate-limits you.</p>
-          </div>
-          <div class="feature-card">
-            <h3>Menu Bar &amp; System Tray</h3>
-            <p>Glance at your Ready count and shortest upcoming reset directly from your macOS Menu Bar or Windows System Tray.</p>
-          </div>
-          <div class="feature-card">
-            <h3>Native OS Reset Alerts</h3>
-            <p>Receive a crisp native desktop notification the exact second a cooled-down account flips back to Ready.</p>
-          </div>
-          <div class="feature-card">
-            <h3>Plan Presets &amp; Backups</h3>
-            <p>Includes presets for Gemini, Claude (5h &amp; Ultra weekly-only), ChatGPT / Codex, Custom timers, and 1-click JSON export/import.</p>
-          </div>
+      <!-- Concise Spec Grid -->
+      <section id="specs" class="specs">
+        <div class="spec">
+          <h3>Zero login. Zero passwords.</h3>
+          <p>TokenTray never connects to AI providers or asks for credentials. Everything is stored locally in <code>tokentray-data.json</code> with optional JSON export/import.</p>
+        </div>
+        <div class="spec">
+          <h3>Native Menu Bar &amp; System Tray</h3>
+          <p>See how many accounts are Ready and the shortest upcoming reset timer straight from the macOS Menu Bar or Windows System Tray.</p>
+        </div>
+        <div class="spec">
+          <h3>1-Click "Limit Hit" &amp; Natural Times</h3>
+          <p>Start a 5-hour cooldown with one click, or type natural times like <code>4:30 PM</code>, <code>16:30</code>, or <code>2h 15m</code>.</p>
+        </div>
+        <div class="spec">
+          <h3>OS Reset Notifications</h3>
+          <p>Receive a native desktop notification the exact second a cooled-down account becomes Ready again, with its browser profile hint.</p>
         </div>
       </section>
 
       <footer>
-        <span>TokenTray · Built with Tauri v2, React, TypeScript &amp; Rust</span>
+        <span>TokenTray · Tauri v2, React, TypeScript &amp; Rust</span>
         <span>
-          <a href="https://github.com/aksharsakhi/TokenTray" target="_blank" rel="noreferrer">Source on GitHub</a>
+          <a href="https://github.com/aksharsakhi/TokenTray" target="_blank" rel="noreferrer">GitHub</a>
           ·
-          <a href="https://github.com/aksharsakhi/TokenTray/releases" target="_blank" rel="noreferrer">All Releases</a>
+          <a href="https://github.com/aksharsakhi/TokenTray/releases" target="_blank" rel="noreferrer">Releases</a>
         </span>
       </footer>
     </main>
 
     <script>
-      // Theme toggle respecting OS preference
       const media = window.matchMedia("(prefers-color-scheme: dark)");
       let manualDark = null;
       function syncTheme() {
@@ -630,12 +556,10 @@
       syncTheme();
       media.addEventListener("change", syncTheme);
       document.getElementById("themeToggle").addEventListener("click", () => {
-        const currentlyDark = document.documentElement.classList.contains("dark");
-        manualDark = !currentlyDark;
+        manualDark = !document.documentElement.classList.contains("dark");
         syncTheme();
       });
 
-      // Fetch latest GitHub Release assets for direct .dmg / .msi / .exe downloads
       fetch("https://api.github.com/repos/aksharsakhi/TokenTray/releases/latest")
         .then((r) => (r.ok ? r.json() : null))
         .then((rel) => {
@@ -643,12 +567,8 @@
           const dmg = rel.assets.find((a) => a.name.endsWith(".dmg"));
           const exe = rel.assets.find((a) => a.name.endsWith("-setup.exe") || a.name.endsWith(".exe"));
           const msi = rel.assets.find((a) => a.name.endsWith(".msi"));
-          if (dmg) {
-            document.getElementById("macDownloadBtn").href = dmg.browser_download_url;
-          }
-          if (exe || msi) {
-            document.getElementById("winDownloadBtn").href = (exe || msi).browser_download_url;
-          }
+          if (dmg) document.getElementById("macDownloadBtn").href = dmg.browser_download_url;
+          if (exe || msi) document.getElementById("winDownloadBtn").href = (exe || msi).browser_download_url;
           if (rel.tag_name) {
             document.getElementById("releaseMeta").textContent =
               `Latest ${rel.tag_name} · Built with Tauri v2 + Rust · macOS 11+ & Windows 10/11 · MIT Licensed`;
@@ -656,46 +576,28 @@
         })
         .catch(() => {});
 
-      // Live Interactive Demo Cards
+      function providerSvg(kind, px = 16) {
+        if (kind === "Gemini") {
+          return `<svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" aria-hidden="true"><defs><linearGradient id="g-web" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#1BA1E3"/><stop offset="45%" stop-color="#5489D6"/><stop offset="80%" stop-color="#9B72CB"/><stop offset="100%" stop-color="#D96570"/></linearGradient></defs><path d="M12 1.5C12.55 7.45 16.55 11.45 22.5 12C16.55 12.55 12.55 16.55 12 22.5C11.45 16.55 7.45 12.55 1.5 12C7.45 11.45 11.45 7.45 12 1.5Z" fill="url(#g-web)"/></svg>`;
+        }
+        if (kind === "Claude") {
+          return `<svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" aria-hidden="true"><g fill="#D97757"><rect x="10.9" y="1.8" width="2.2" height="7.4" rx="1.1"/><rect x="10.9" y="14.8" width="2.2" height="7.4" rx="1.1"/><rect x="1.8" y="10.9" width="7.4" height="2.2" rx="1.1"/><rect x="14.8" y="10.9" width="7.4" height="2.2" rx="1.1"/><rect x="10.9" y="1.8" width="2.2" height="7.4" rx="1.1" transform="rotate(36 12 12)"/><rect x="10.9" y="1.8" width="2.2" height="7.4" rx="1.1" transform="rotate(72 12 12)"/><rect x="10.9" y="1.8" width="2.2" height="7.4" rx="1.1" transform="rotate(144 12 12)"/><rect x="10.9" y="1.8" width="2.2" height="7.4" rx="1.1" transform="rotate(216 12 12)"/><rect x="10.9" y="1.8" width="2.2" height="7.4" rx="1.1" transform="rotate(252 12 12)"/><rect x="10.9" y="1.8" width="2.2" height="7.4" rx="1.1" transform="rotate(324 12 12)"/><circle cx="12" cy="12" r="2.1"/></g></svg>`;
+        }
+        return `<svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill="#10A37F" d="M22.282 9.821a5.985 5.985 0 0 0-.516-4.91 6.046 6.046 0 0 0-6.51-2.9A6.065 6.065 0 0 0 4.981 4.18a5.985 5.985 0 0 0-3.998 2.9 6.046 6.046 0 0 0 .743 7.097 5.98 5.98 0 0 0 .51 4.911 6.051 6.051 0 0 0 6.515 2.9A5.985 5.985 0 0 0 13.26 24a6.056 6.056 0 0 0 5.772-4.206 5.99 5.99 0 0 0 3.997-2.9 6.056 6.056 0 0 0-.747-7.073zM13.26 22.43a4.476 4.476 0 0 1-2.876-1.04l.141-.081 4.779-2.758a.795.795 0 0 0 .392-.681v-6.737l2.02 1.168a.071.071 0 0 1 .038.052v5.583a4.504 4.504 0 0 1-4.494 4.494zM3.6 18.304a4.47 4.47 0 0 1-.535-3.014l.142.085 4.783 2.759a.771.771 0 0 0 .78 0l5.843-3.369v2.332a.08.08 0 0 1-.033.062L9.74 19.95a4.5 4.5 0 0 1-6.14-1.646zM2.34 7.896a4.485 4.485 0 0 1 2.366-1.973V11.6a.766.766 0 0 0 .388.676l5.815 3.355-2.02 1.168a.076.076 0 0 1-.071 0l-4.83-2.786A4.504 4.504 0 0 1 2.34 7.872zm16.597 3.855l-5.833-3.387L15.119 7.2a.076.076 0 0 1 .071 0l4.83 2.791a4.494 4.494 0 0 1-.676 8.105v-5.678a.79.79 0 0 0-.407-.667zm2.01-3.023l-.141-.085-4.774-2.782a.776.776 0 0 0-.785 0L9.409 9.23V6.897a.066.066 0 0 1 .028-.061l4.83-2.787a4.5 4.5 0 0 1 6.68 4.66zm-12.64 4.135l-2.02-1.164a.08.08 0 0 1-.038-.057V6.075a4.5 4.5 0 0 1 7.375-3.453l-.142.08L8.704 5.46a.795.795 0 0 0-.393.681zm1.097-2.365l2.602-1.5 2.607 1.5v2.999l-2.597 1.5-2.607-1.5Z"/></svg>`;
+      }
+
+      document.getElementById("sbIconGemini").innerHTML = providerSvg("Gemini", 14);
+      document.getElementById("sbIconClaude").innerHTML = providerSvg("Claude", 14);
+      document.getElementById("sbIconOpenAI").innerHTML = providerSvg("ChatGPT / Codex", 14);
+
       const demoState = [
-        {
-          id: 1,
-          kind: "gemini",
-          provider: "Gemini · AI Pro",
-          label: "akshar.work@gmail.com",
-          profile: "Arc Work",
-          inUse: true,
-          resetAt: null,
-        },
-        {
-          id: 2,
-          kind: "openai",
-          provider: "ChatGPT / Codex · Plus",
-          label: "akshar.dev@outlook.com",
-          profile: "CLI / Codex",
-          inUse: false,
-          resetAt: null,
-        },
-        {
-          id: 3,
-          kind: "claude",
-          provider: "Claude · Pro",
-          label: "claude.studio@icloud.com",
-          profile: "Arc Personal",
-          inUse: false,
-          resetAt: Date.now() + 24 * 60_000 + 10_000,
-        },
+        { id: 1, provider: "Gemini", tier: "AI Pro", label: "akshar.work@gmail.com", profile: "Arc Work", note: "Primary coding", inUse: true, resetAt: null },
+        { id: 2, provider: "ChatGPT / Codex", tier: "Plus", label: "akshar.dev@outlook.com", profile: "CLI / Codex", note: "$15 credits left", inUse: false, resetAt: null },
+        { id: 3, provider: "Gemini", tier: "AI Pro", label: "Gemini Pro #2", profile: "Chrome Profile 2", note: "2 banked resets", inUse: false, resetAt: null },
+        { id: 4, provider: "Claude", tier: "Pro", label: "claude.studio@icloud.com", profile: "Arc Personal", note: "", inUse: false, resetAt: Date.now() + 24 * 60_000 + 10_000 },
       ];
 
-      function providerSvg(kind) {
-        if (kind === "gemini") {
-          return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><defs><linearGradient id="g-web" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#1BA1E3"/><stop offset="45%" stop-color="#5489D6"/><stop offset="80%" stop-color="#9B72CB"/><stop offset="100%" stop-color="#D96570"/></linearGradient></defs><path d="M12 1.5C12.55 7.45 16.55 11.45 22.5 12C16.55 12.55 12.55 16.55 12 22.5C11.45 16.55 7.45 12.55 1.5 12C7.45 11.45 11.45 7.45 12 1.5Z" fill="url(#g-web)"/></svg>`;
-        }
-        if (kind === "claude") {
-          return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><g fill="#D97757"><rect x="10.9" y="1.8" width="2.2" height="7.4" rx="1.1"/><rect x="10.9" y="14.8" width="2.2" height="7.4" rx="1.1"/><rect x="1.8" y="10.9" width="7.4" height="2.2" rx="1.1"/><rect x="14.8" y="10.9" width="7.4" height="2.2" rx="1.1"/><rect x="10.9" y="1.8" width="2.2" height="7.4" rx="1.1" transform="rotate(36 12 12)"/><rect x="10.9" y="1.8" width="2.2" height="7.4" rx="1.1" transform="rotate(72 12 12)"/><rect x="10.9" y="1.8" width="2.2" height="7.4" rx="1.1" transform="rotate(144 12 12)"/><rect x="10.9" y="1.8" width="2.2" height="7.4" rx="1.1" transform="rotate(216 12 12)"/><rect x="10.9" y="1.8" width="2.2" height="7.4" rx="1.1" transform="rotate(252 12 12)"/><rect x="10.9" y="1.8" width="2.2" height="7.4" rx="1.1" transform="rotate(324 12 12)"/><circle cx="12" cy="12" r="2.1"/></g></svg>`;
-        }
-        return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill="#10A37F" d="M22.282 9.821a5.985 5.985 0 0 0-.516-4.91 6.046 6.046 0 0 0-6.51-2.9A6.065 6.065 0 0 0 4.981 4.18a5.985 5.985 0 0 0-3.998 2.9 6.046 6.046 0 0 0 .743 7.097 5.98 5.98 0 0 0 .51 4.911 6.051 6.051 0 0 0 6.515 2.9A5.985 5.985 0 0 0 13.26 24a6.056 6.056 0 0 0 5.772-4.206 5.99 5.99 0 0 0 3.997-2.9 6.056 6.056 0 0 0-.747-7.073zM13.26 22.43a4.476 4.476 0 0 1-2.876-1.04l.141-.081 4.779-2.758a.795.795 0 0 0 .392-.681v-6.737l2.02 1.168a.071.071 0 0 1 .038.052v5.583a4.504 4.504 0 0 1-4.494 4.494zM3.6 18.304a4.47 4.47 0 0 1-.535-3.014l.142.085 4.783 2.759a.771.771 0 0 0 .78 0l5.843-3.369v2.332a.08.08 0 0 1-.033.062L9.74 19.95a4.5 4.5 0 0 1-6.14-1.646zM2.34 7.896a4.485 4.485 0 0 1 2.366-1.973V11.6a.766.766 0 0 0 .388.676l5.815 3.355-2.02 1.168a.076.076 0 0 1-.071 0l-4.83-2.786A4.504 4.504 0 0 1 2.34 7.872zm16.597 3.855l-5.833-3.387L15.119 7.2a.076.076 0 0 1 .071 0l4.83 2.791a4.494 4.494 0 0 1-.676 8.105v-5.678a.79.79 0 0 0-.407-.667zm2.01-3.023l-.141-.085-4.774-2.782a.776.776 0 0 0-.785 0L9.409 9.23V6.897a.066.066 0 0 1 .028-.061l4.83-2.787a4.5 4.5 0 0 1 6.68 4.66zm-12.64 4.135l-2.02-1.164a.08.08 0 0 1-.038-.057V6.075a4.5 4.5 0 0 1 7.375-3.453l-.142.08L8.704 5.46a.795.795 0 0 0-.393.681zm1.097-2.365l2.602-1.5 2.607 1.5v2.999l-2.597 1.5-2.607-1.5Z"/></svg>`;
-      }
+      let activeFilter = "All";
 
       function fmtHMS(ms) {
         const s = Math.max(0, Math.floor(ms / 1000));
@@ -705,81 +607,102 @@
         return `${h}:${m}:${sec}`;
       }
 
+      function renderRow(item, now) {
+        const isCooling = item.resetAt && item.resetAt > now;
+        const dotColor = isCooling ? "var(--amber-dot)" : item.inUse ? "var(--blue-dot)" : "var(--green-dot)";
+        const pillStyle = isCooling
+          ? "background:var(--amber-bg);color:var(--amber)"
+          : item.inUse
+          ? "background:var(--blue-bg);color:var(--blue)"
+          : "background:var(--green-bg);color:var(--green)";
+        const pillText = isCooling ? "Cooling Down" : item.inUse ? "In Use" : "Ready";
+
+        const rightHtml = isCooling
+          ? `<div style="display:flex;align-items:center;gap:12px">
+               <div style="text-align:right">
+                 <div class="mono" style="font-size:13.5px;font-weight:600;color:var(--amber)">${fmtHMS(item.resetAt - now)}</div>
+                 <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, Math.max(10, 100 - ((item.resetAt - now) / (300 * 60_000)) * 100))}%;background:var(--amber-dot)"></div></div>
+               </div>
+               <button class="mini-btn" data-action="reset" data-id="${item.id}">Reset Now</button>
+             </div>`
+          : `<div style="display:flex;align-items:center;gap:6px">
+               <button class="mini-btn" data-action="use" data-id="${item.id}">${item.inUse ? "In Use" : "Use"}</button>
+               <button class="mini-btn" data-action="hit" data-id="${item.id}">Limit Hit</button>
+             </div>`;
+
+        return `
+          <div class="list-row">
+            <div class="row-left">
+              <div class="icon-well">
+                ${providerSvg(item.provider, 18)}
+                <span class="well-dot" style="background:${dotColor}"></span>
+              </div>
+              <div style="min-width:0">
+                <div style="display:flex;align-items:center;gap:7px">
+                  <strong style="font-size:13px">${item.label}</strong>
+                  <span class="status-pill" style="${pillStyle}">${pillText}</span>
+                </div>
+                <div style="font-size:11.5px;color:var(--text-tertiary)">
+                  ${item.tier} · ${item.profile}${item.note ? ` · <span style="color:var(--accent)">${item.note}</span>` : ""}
+                </div>
+              </div>
+            </div>
+            ${rightHtml}
+          </div>
+        `;
+      }
+
       function renderDemo() {
         const now = Date.now();
         let ready = 0;
         let cooling = 0;
         let next = null;
 
-        const container = document.getElementById("demoCards");
-        container.innerHTML = "";
-
-        const sorted = [...demoState].sort((a, b) => {
-          const rank = (x) => (x.resetAt && x.resetAt > now ? 2 : x.inUse ? 0 : 1);
-          return rank(a) - rank(b);
-        });
-
-        for (const item of sorted) {
-          const isCooling = item.resetAt && item.resetAt > now;
-          if (isCooling) {
+        for (const item of demoState) {
+          if (item.resetAt && item.resetAt > now) {
             cooling++;
             if (!next || item.resetAt < next.resetAt) next = item;
           } else {
             ready++;
           }
-
-          const card = document.createElement("div");
-          card.className = "card" + (!isCooling && item.inUse ? " in-use" : "");
-
-          const statusHtml = isCooling
-            ? `<span class="status-pill" style="background:var(--amber-bg);color:var(--amber)"><span class="status-dot" style="background:var(--amber-dot)"></span>Cooling Down</span>`
-            : item.inUse
-            ? `<span class="status-pill" style="background:var(--blue-bg);color:var(--blue)"><span class="status-dot" style="background:var(--blue-dot)"></span>In Use</span>`
-            : `<span class="status-pill" style="background:var(--green-bg);color:var(--green)"><span class="status-dot" style="background:var(--green-dot)"></span>Ready</span>`;
-
-          const bodyHtml = isCooling
-            ? `<div>
-                 <div class="mono" style="font-size:18px;font-weight:600;color:var(--amber)">${fmtHMS(item.resetAt - now)}</div>
-                 <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, Math.max(8, 100 - ((item.resetAt - now) / (300 * 60_000)) * 100))}%;background:var(--amber-dot)"></div></div>
-               </div>`
-            : `<div style="font-size:12px;color:var(--text-tertiary)">5h session window ready</div>`;
-
-          const actionHtml = isCooling
-            ? `<button class="mini-btn" data-action="reset" data-id="${item.id}">Reset Now</button>`
-            : `<div style="display:flex;gap:6px;width:100%;justify-content:space-between">
-                 <button class="mini-btn" data-action="use" data-id="${item.id}">${item.inUse ? "Using Now" : "Mark In Use"}</button>
-                 <button class="mini-btn" data-action="hit" data-id="${item.id}">Limit Hit (5h)</button>
-               </div>`;
-
-          card.innerHTML = `
-            <div>
-              <div class="card-top">
-                <span class="badge">${providerSvg(item.kind)}${item.provider}</span>
-                ${statusHtml}
-              </div>
-              <div class="card-label">${item.label}</div>
-              <span class="badge">${item.profile}</span>
-            </div>
-            ${bodyHtml}
-            <div class="card-footer">${actionHtml}</div>
-          `;
-          container.appendChild(card);
         }
 
-        document.getElementById("demoReadyCount").textContent = String(ready);
-        document.getElementById("demoCoolingCount").textContent = String(cooling);
-        document.getElementById("demoNextReset").textContent = next
-          ? `${next.label} in ${fmtHMS(next.resetAt - now)}`
+        const filtered = demoState.filter((x) => activeFilter === "All" || x.provider === activeFilter);
+        const avail = filtered.filter((x) => !(x.resetAt && x.resetAt > now)).sort((a, b) => Number(b.inUse) - Number(a.inUse));
+        const cool = filtered.filter((x) => x.resetAt && x.resetAt > now).sort((a, b) => a.resetAt - b.resetAt);
+
+        let html = "";
+        if (avail.length > 0) {
+          html += `<div class="group-title">Available · ${avail.length}</div><div class="inset-list">${avail.map((x) => renderRow(x, now)).join("")}</div>`;
+        }
+        if (cool.length > 0) {
+          html += `<div class="group-title">Cooldown · ${cool.length}</div><div class="inset-list">${cool.map((x) => renderRow(x, now)).join("")}</div>`;
+        }
+
+        document.getElementById("demoGroups").innerHTML = html;
+        document.getElementById("demoReadyCount").textContent = `${ready} Ready`;
+        document.getElementById("demoCoolingCount").textContent = `${cooling} Cooling`;
+        document.getElementById("demoNextReset").innerHTML = next
+          ? `Next: <strong>${next.label}</strong> in <span class="mono" style="color:var(--amber)">${fmtHMS(next.resetAt - now)}</span>`
           : "All accounts ready";
       }
 
-      document.getElementById("demoCards").addEventListener("click", (e) => {
+      document.querySelector(".mac-sidebar").addEventListener("click", (e) => {
+        const item = e.target.closest(".sb-item[data-filter]");
+        if (!item) return;
+        activeFilter = item.dataset.filter;
+        document.querySelectorAll(".sb-item").forEach((el) => el.classList.remove("active"));
+        item.classList.add("active");
+        document.getElementById("toolbarTitle").textContent = activeFilter === "All" ? "All Accounts" : activeFilter;
+        renderDemo();
+      });
+
+      document.getElementById("demoGroups").addEventListener("click", (e) => {
         const btn = e.target.closest("button[data-action]");
         if (!btn) return;
         const id = Number(btn.dataset.id);
         const item = demoState.find((x) => x.id === id);
         if (!item) return;
-
         if (btn.dataset.action === "hit") {
           item.inUse = false;
           item.resetAt = Date.now() + 5 * 3600_000;

@@ -1,15 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Monitor,
   Moon,
+  PanelLeft,
   Plus,
+  Search,
   Settings,
-  Sparkles,
   Sun,
+  X,
 } from "lucide-react";
-import { AccountCard } from "./components/AccountCard";
+import { AccountRow } from "./components/AccountRow";
 import { AddAccountModal } from "./components/AddAccountModal";
 import { SettingsDrawer } from "./components/SettingsDrawer";
+import { Sidebar, StatusViewFilter } from "./components/Sidebar";
 import { SummaryBar } from "./components/SummaryBar";
 import { useTokenTray } from "./hooks/useTokenTray";
 import { Account, ThemePreference } from "./types/account";
@@ -18,6 +21,7 @@ import {
   importAccountsFromFile,
   isTauriRuntime,
 } from "./utils/storage";
+import { deriveAccountStatus } from "./utils/time";
 
 const THEME_CYCLE: ThemePreference[] = ["system", "light", "dark"];
 
@@ -44,12 +48,17 @@ export function App() {
     updateSettings,
   } = useTokenTray();
 
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [statusFilter, setStatusFilter] = useState<StatusViewFilter>("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingAccount, setEditingAccount] = useState<Account | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [openPopoverAccountId, setOpenPopoverAccountId] = useState<
     string | null
   >(null);
+
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const isMacOS =
     typeof navigator !== "undefined" &&
@@ -68,6 +77,18 @@ export function App() {
     media.addEventListener("change", applyTheme);
     return () => media.removeEventListener("change", applyTheme);
   }, [settings.theme]);
+
+  // Global Cmd/Ctrl+F focuses search field
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const accountsRef = useRef(accounts);
   const themeRef = useRef(settings.theme);
@@ -116,6 +137,44 @@ export function App() {
     };
   }, [replaceAllAccounts, updateSettings]);
 
+  const visibleAccounts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return filteredAccounts.filter((acc) => {
+      if (statusFilter !== "all") {
+        const st = deriveAccountStatus(acc, nowMs);
+        const isAvailable = st === "ready" || st === "in_use";
+        if (statusFilter === "ready" && !isAvailable) return false;
+        if (statusFilter === "cooling" && isAvailable) return false;
+      }
+      if (!q) return true;
+      return (
+        acc.label.toLowerCase().includes(q) ||
+        acc.provider.toLowerCase().includes(q) ||
+        acc.planTier.toLowerCase().includes(q) ||
+        acc.profileHint.toLowerCase().includes(q) ||
+        acc.creditsNote.toLowerCase().includes(q)
+      );
+    });
+  }, [filteredAccounts, statusFilter, searchQuery, nowMs]);
+
+  const { availableAccounts, coolingAccounts } = useMemo(() => {
+    const avail: Account[] = [];
+    const cool: Account[] = [];
+    for (const acc of visibleAccounts) {
+      const st = deriveAccountStatus(acc, nowMs);
+      if (st === "in_use" || st === "ready") avail.push(acc);
+      else cool.push(acc);
+    }
+    return { availableAccounts: avail, coolingAccounts: cool };
+  }, [visibleAccounts, nowMs]);
+
+  const viewTitle = useMemo(() => {
+    if (statusFilter === "ready") return "Ready Now";
+    if (statusFilter === "cooling") return "Cooling Down";
+    if (filter === "All") return "All Accounts";
+    return filter;
+  }, [filter, statusFilter]);
+
   const handleSaveAccount = (
     data: Omit<Account, "id">,
     existingId?: string
@@ -134,9 +193,9 @@ export function App() {
   };
 
   const renderThemeIcon = () => {
-    if (settings.theme === "light") return <Sun className="w-4 h-4" />;
-    if (settings.theme === "dark") return <Moon className="w-4 h-4" />;
-    return <Monitor className="w-4 h-4" />;
+    if (settings.theme === "light") return <Sun className="w-[15px] h-[15px]" />;
+    if (settings.theme === "dark") return <Moon className="w-[15px] h-[15px]" />;
+    return <Monitor className="w-[15px] h-[15px]" />;
   };
 
   const themeTooltip =
@@ -147,190 +206,268 @@ export function App() {
       : "Appearance: Dark";
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-window)] text-[var(--text-primary)]">
-      {/* Unified macOS-style Toolbar */}
-      <header
-        data-tauri-drag-region
-        className={`apple-toolbar sticky top-0 z-20 h-[52px] shrink-0 flex items-center justify-between border-b border-[var(--border-hairline)] pr-4 ${
-          isMacOS ? "pl-[80px]" : "pl-4"
-        }`}
-      >
-        <div
-          data-tauri-drag-region
-          className="flex items-center gap-2.5 min-w-0"
-        >
-          <div
-            className="w-6 h-6 rounded-[7px] flex items-center justify-center shrink-0 border border-[var(--border-hairline)]"
-            style={{ backgroundColor: "var(--bg-surface)" }}
-            aria-hidden="true"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className="w-3.5 h-3.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.1"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              style={{ color: "var(--accent)" }}
-            >
-              <circle cx="12" cy="12" r="8.5" />
-              <polyline points="12 7.5 12 12 15 13.8" />
-            </svg>
-          </div>
-          <div data-tauri-drag-region className="flex items-baseline gap-2">
-            <h1 className="text-[14px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
-              TokenTray
-            </h1>
-            <span className="text-[11px] text-[var(--text-tertiary)] hidden sm:inline">
-              Offline AI Quota & Cooldown Tracker
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={cycleTheme}
-            title={themeTooltip}
-            aria-label={themeTooltip}
-            className="apple-press w-8 h-8 rounded-[8px] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
-          >
-            {renderThemeIcon()}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsSettingsOpen(true)}
-            title="Settings (⌘,)"
-            aria-label="Open settings"
-            className="apple-press w-8 h-8 rounded-[8px] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
-          >
-            <Settings className="w-4 h-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setEditingAccount(null);
-              setIsAddModalOpen(true);
-            }}
-            className="apple-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[12px] font-semibold text-white cursor-pointer ml-1"
-            style={{ backgroundColor: "var(--accent)" }}
-          >
-            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-            Add Account
-          </button>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main className="flex-1 w-full max-w-[1160px] mx-auto px-4 sm:px-6 py-5">
-        <SummaryBar
-          stats={stats}
+    <div className="h-screen flex overflow-hidden bg-[var(--bg-content)] text-[var(--text-primary)]">
+      {/* Native macOS Split View Sidebar */}
+      {sidebarOpen && (
+        <Sidebar
           accounts={accounts}
-          filter={filter}
-          onFilterChange={setFilter}
+          stats={stats}
+          providerFilter={filter}
+          statusFilter={statusFilter}
+          onSelectProvider={setFilter}
+          onSelectStatus={setStatusFilter}
+          isMacOS={isMacOS}
         />
+      )}
 
-        {!isLoaded ? (
-          <div className="py-16 text-center text-[13px] text-[var(--text-tertiary)]">
-            Loading local accounts…
-          </div>
-        ) : accounts.length === 0 ? (
-          <div
-            className="rounded-[16px] p-10 text-center max-w-[520px] mx-auto mt-6"
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              boxShadow: "var(--shadow-card)",
-            }}
-          >
-            <div
-              className="w-11 h-11 rounded-[12px] mx-auto mb-3.5 flex items-center justify-center"
-              style={{
-                backgroundColor: "var(--accent-tint)",
-                color: "var(--accent)",
-              }}
-            >
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <h2 className="text-[16px] font-semibold text-[var(--text-primary)] mb-1.5">
-              Track your AI limits in one quiet place
-            </h2>
-            <p className="text-[13px] text-[var(--text-secondary)] mb-5 leading-relaxed">
-              Add your Gemini, Claude, ChatGPT / Codex, or custom AI accounts.
-              TokenTray tracks 5-hour session cooldowns and weekly caps 100%
-              locally — never storing passwords.
-            </p>
-            <div className="flex items-center justify-center gap-2.5 flex-wrap">
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingAccount(null);
-                  setIsAddModalOpen(true);
-                }}
-                className="apple-press inline-flex items-center gap-1.5 px-4 py-2 rounded-[9px] text-[13px] font-semibold text-white cursor-pointer"
-                style={{ backgroundColor: "var(--accent)" }}
-              >
-                <Plus className="w-4 h-4" />
-                Add First Account
-              </button>
-              <button
-                type="button"
-                onClick={loadDemoData}
-                className="apple-press inline-flex items-center gap-1.5 px-4 py-2 rounded-[9px] text-[13px] font-medium border border-[var(--border-strong)] bg-[var(--bg-surface-secondary)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                Load Demo Accounts
-              </button>
-            </div>
-          </div>
-        ) : filteredAccounts.length === 0 ? (
-          <div
-            className="rounded-[14px] p-8 text-center mt-2"
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              boxShadow: "var(--shadow-card)",
-            }}
-          >
-            <p className="text-[13px] text-[var(--text-secondary)] mb-3">
-              No {filter} accounts added yet.
-            </p>
+      {/* Right Main Pane */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Unified macOS Toolbar */}
+        <header
+          data-tauri-drag-region
+          className={`apple-toolbar h-[52px] shrink-0 flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] pr-4 ${
+            !sidebarOpen && isMacOS ? "pl-[80px]" : "pl-3.5"
+          }`}
+        >
+          <div data-tauri-drag-region className="flex items-center gap-2 min-w-0">
             <button
               type="button"
-              onClick={() => setFilter("All")}
-              className="apple-press px-3 py-1.5 rounded-[8px] text-[12px] font-medium border border-[var(--border-hairline)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
+              onClick={() => setSidebarOpen((v) => !v)}
+              title={sidebarOpen ? "Hide Sidebar" : "Show Sidebar"}
+              aria-label={sidebarOpen ? "Hide Sidebar" : "Show Sidebar"}
+              className="apple-press w-7 h-7 rounded-[7px] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
             >
-              Show All Accounts
+              <PanelLeft className="w-4 h-4" />
+            </button>
+
+            <h1 className="text-[14px] font-semibold tracking-[-0.015em] text-[var(--text-primary)] truncate">
+              {viewTitle}
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {/* macOS NSSearchField style inline search */}
+            <div className="relative hidden sm:flex items-center">
+              <Search
+                className="w-3.5 h-3.5 text-[var(--text-tertiary)] absolute left-2.5 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search"
+                aria-label="Search accounts"
+                className="w-[168px] focus:w-[210px] transition-[width] duration-150 pl-7 pr-6 py-1 rounded-[7px] text-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface-secondary)] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] select-text"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
+                  className="absolute right-1.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={cycleTheme}
+              title={themeTooltip}
+              aria-label={themeTooltip}
+              className="apple-press w-7 h-7 rounded-[7px] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
+            >
+              {renderThemeIcon()}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsSettingsOpen(true)}
+              title="Settings (⌘,)"
+              aria-label="Open settings"
+              className="apple-press w-7 h-7 rounded-[7px] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
+            >
+              <Settings className="w-[15px] h-[15px]" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setEditingAccount(null);
+                setIsAddModalOpen(true);
+              }}
+              className="apple-press inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] text-[12px] font-semibold text-white cursor-pointer ml-1"
+              style={{ backgroundColor: "var(--accent)" }}
+            >
+              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span>Add Account</span>
             </button>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 pb-8">
-            {filteredAccounts.map((account) => (
-              <AccountCard
-                key={account.id}
-                account={account}
-                nowMs={nowMs}
-                isPopoverOpen={openPopoverAccountId === account.id}
-                onTogglePopover={() =>
-                  setOpenPopoverAccountId((prev) =>
-                    prev === account.id ? null : account.id
-                  )
-                }
-                onClosePopover={() => setOpenPopoverAccountId(null)}
-                onToggleInUse={toggleInUse}
-                onStartSessionCooldown={startSessionCooldown}
-                onStartWeeklyCooldown={startWeeklyCooldown}
-                onResetNow={resetNow}
-                onEdit={(acc) => {
-                  setEditingAccount(acc);
-                  setIsAddModalOpen(true);
+        </header>
+
+        {/* Scrollable Content */}
+        <main className="flex-1 overflow-y-auto px-5 py-4">
+          <div className="max-w-[820px] mx-auto">
+            <SummaryBar stats={stats} />
+
+            {!isLoaded ? (
+              <div className="py-16 text-center text-[13px] text-[var(--text-tertiary)]">
+                Loading local accounts…
+              </div>
+            ) : accounts.length === 0 ? (
+              <div
+                className="rounded-[14px] p-9 text-center max-w-[460px] mx-auto mt-8"
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  boxShadow: "var(--shadow-group)",
                 }}
-              />
-            ))}
+              >
+                <h2 className="text-[15px] font-semibold text-[var(--text-primary)] mb-1.5">
+                  Track your AI limits in one quiet place
+                </h2>
+                <p className="text-[12.5px] text-[var(--text-secondary)] mb-5 leading-relaxed">
+                  Add your Gemini, Claude, ChatGPT / Codex, or custom AI
+                  accounts. Timers and profile hints stay 100% local — zero
+                  login, zero passwords.
+                </p>
+                <div className="flex items-center justify-center gap-2.5 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingAccount(null);
+                      setIsAddModalOpen(true);
+                    }}
+                    className="apple-press inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[8px] text-[12.5px] font-semibold text-white cursor-pointer"
+                    style={{ backgroundColor: "var(--accent)" }}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add First Account
+                  </button>
+                  <button
+                    type="button"
+                    onClick={loadDemoData}
+                    className="apple-press px-3.5 py-1.5 rounded-[8px] text-[12.5px] font-medium border border-[var(--border-strong)] bg-[var(--bg-surface-secondary)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
+                  >
+                    Load Demo Accounts
+                  </button>
+                </div>
+              </div>
+            ) : visibleAccounts.length === 0 ? (
+              <div
+                className="rounded-[12px] p-8 text-center mt-2"
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  boxShadow: "var(--shadow-group)",
+                }}
+              >
+                <p className="text-[13px] text-[var(--text-secondary)] mb-3">
+                  No accounts match your current filter.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilter("All");
+                    setStatusFilter("all");
+                    setSearchQuery("");
+                  }}
+                  className="apple-press px-3 py-1.5 rounded-[7px] text-[12px] font-medium border border-[var(--border-hairline)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
+                >
+                  Show All Accounts
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-5 pb-10">
+                {availableAccounts.length > 0 && (
+                  <section aria-label="Available accounts">
+                    <div className="px-1 pb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-tertiary)]">
+                      <span>Available</span>
+                      <span className="tabular-nums">{availableAccounts.length}</span>
+                    </div>
+                    <div
+                      role="list"
+                      className="rounded-[12px] divide-y divide-[var(--border-hairline)]"
+                      style={{
+                        backgroundColor: "var(--bg-surface)",
+                        boxShadow: "var(--shadow-group)",
+                      }}
+                    >
+                      {availableAccounts.map((account, idx) => (
+                        <AccountRow
+                          key={account.id}
+                          account={account}
+                          nowMs={nowMs}
+                          popoverPlacement={
+                            idx < 2 && availableAccounts.length > 2 ? "bottom" : "top"
+                          }
+                          isPopoverOpen={openPopoverAccountId === account.id}
+                          onTogglePopover={() =>
+                            setOpenPopoverAccountId((prev) =>
+                              prev === account.id ? null : account.id
+                            )
+                          }
+                          onClosePopover={() => setOpenPopoverAccountId(null)}
+                          onToggleInUse={toggleInUse}
+                          onStartSessionCooldown={startSessionCooldown}
+                          onStartWeeklyCooldown={startWeeklyCooldown}
+                          onResetNow={resetNow}
+                          onEdit={(acc) => {
+                            setEditingAccount(acc);
+                            setIsAddModalOpen(true);
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                {coolingAccounts.length > 0 && (
+                  <section aria-label="Cooling down accounts">
+                    <div className="px-1 pb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-tertiary)]">
+                      <span>Cooldown</span>
+                      <span className="tabular-nums">{coolingAccounts.length}</span>
+                    </div>
+                    <div
+                      role="list"
+                      className="rounded-[12px] divide-y divide-[var(--border-hairline)]"
+                      style={{
+                        backgroundColor: "var(--bg-surface)",
+                        boxShadow: "var(--shadow-group)",
+                      }}
+                    >
+                      {coolingAccounts.map((account) => (
+                        <AccountRow
+                          key={account.id}
+                          account={account}
+                          nowMs={nowMs}
+                          popoverPlacement="top"
+                          isPopoverOpen={openPopoverAccountId === account.id}
+                          onTogglePopover={() =>
+                            setOpenPopoverAccountId((prev) =>
+                              prev === account.id ? null : account.id
+                            )
+                          }
+                          onClosePopover={() => setOpenPopoverAccountId(null)}
+                          onToggleInUse={toggleInUse}
+                          onStartSessionCooldown={startSessionCooldown}
+                          onStartWeeklyCooldown={startWeeklyCooldown}
+                          onResetNow={resetNow}
+                          onEdit={(acc) => {
+                            setEditingAccount(acc);
+                            setIsAddModalOpen(true);
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </div>
+            )}
           </div>
-        )}
-      </main>
+        </main>
+      </div>
 
       {/* Modals & Drawers */}
       {isAddModalOpen && (
