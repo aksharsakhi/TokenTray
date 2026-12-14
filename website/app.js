@@ -261,7 +261,7 @@
         label: "akshar.work@gmail.com",
         profileHint: "Arc Work",
         sessionWindow: { enabled: true, durationMinutes: 300, startedAt: null, resetAt: null },
-        weeklyWindow: { enabled: false, startedAt: null, resetAt: null },
+        weeklyWindow: { enabled: true, durationDays: 7, startedAt: null, resetAt: null },
         creditsNote: "Primary coding",
         notifyOnReset: true,
         inUse: true
@@ -273,7 +273,7 @@
         label: "akshar.dev@outlook.com",
         profileHint: "CLI / Codex",
         sessionWindow: { enabled: true, durationMinutes: 300, startedAt: null, resetAt: null },
-        weeklyWindow: { enabled: false, startedAt: null, resetAt: null },
+        weeklyWindow: { enabled: true, durationDays: 7, startedAt: null, resetAt: null },
         creditsNote: "$15 credits left",
         notifyOnReset: true,
         inUse: false
@@ -285,7 +285,7 @@
         label: "Gemini Pro #2",
         profileHint: "Chrome Profile 2",
         sessionWindow: { enabled: true, durationMinutes: 300, startedAt: null, resetAt: null },
-        weeklyWindow: { enabled: false, startedAt: null, resetAt: null },
+        weeklyWindow: { enabled: true, durationDays: 7, startedAt: null, resetAt: null },
         creditsNote: "2 banked resets",
         notifyOnReset: true,
         inUse: false
@@ -297,7 +297,7 @@
         label: "Cursor / Local API",
         profileHint: "Terminal",
         sessionWindow: { enabled: true, durationMinutes: 120, startedAt: null, resetAt: null },
-        weeklyWindow: { enabled: false, startedAt: null, resetAt: null },
+        weeklyWindow: { enabled: false, durationDays: 7, startedAt: null, resetAt: null },
         creditsNote: "2h rolling cap",
         notifyOnReset: true,
         inUse: false
@@ -309,7 +309,7 @@
         label: "claude.studio@icloud.com",
         profileHint: "Arc Personal",
         sessionWindow: { enabled: true, durationMinutes: 300, startedAt: minsAgo(275.8), resetAt: minsFromNow(24.2) },
-        weeklyWindow: { enabled: false, startedAt: null, resetAt: null },
+        weeklyWindow: { enabled: true, durationDays: 7, startedAt: null, resetAt: null },
         creditsNote: "",
         notifyOnReset: true,
         inUse: false
@@ -321,7 +321,7 @@
         label: "Gemini Free #3",
         profileHint: "Firefox",
         sessionWindow: { enabled: true, durationMinutes: 300, startedAt: minsAgo(195), resetAt: minsFromNow(105) },
-        weeklyWindow: { enabled: false, startedAt: null, resetAt: null },
+        weeklyWindow: { enabled: true, durationDays: 7, startedAt: minsAgo(4320), resetAt: minsFromNow(5760) },
         creditsNote: "",
         notifyOnReset: true,
         inUse: false
@@ -333,7 +333,7 @@
         label: "codex.pro@studio.dev",
         profileHint: "Terminal Pro",
         sessionWindow: { enabled: false, durationMinutes: 300, startedAt: null, resetAt: null },
-        weeklyWindow: { enabled: true, startedAt: minsAgo(3600), resetAt: minsFromNow(6480) },
+        weeklyWindow: { enabled: true, durationDays: 7, startedAt: minsAgo(3600), resetAt: minsFromNow(6480) },
         creditsNote: "Weekly cap only",
         notifyOnReset: true,
         inUse: false
@@ -360,7 +360,11 @@
     pgExpr: "2h 15m",
     pgTargetIso: new Date(Date.now() + 135 * 60000).toISOString(),
     pgKind: "duration",
-    isHoveringStage: false
+    isHoveringStage: false,
+    calDateKey: (function () {
+      var d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    })()
   };
 
   var STATUS_META = {
@@ -639,6 +643,7 @@
     setTxt("sbCountAll", stats.totalCount);
     setTxt("sbCountReady", stats.availableCount);
     setTxt("sbCountCooling", stats.coolingCount + stats.weeklyCapCount);
+    setTxt("sbCountCalendar", stats.coolingCount + stats.weeklyCapCount);
     setTxt("sbCountGemini", provCounts.Gemini);
     setTxt("sbCountClaude", provCounts.Claude);
     setTxt("sbCountCodex", provCounts["ChatGPT / Codex"]);
@@ -775,41 +780,70 @@
       metaBits.push('<span aria-hidden="true">·</span><span class="meta-note">' + escapeHtml(account.creditsNote) + "</span>");
     }
 
-    var rightHtml = "";
-    if (isCooling && activeResetAt) {
-      var msRemaining = Math.max(0, Date.parse(activeResetAt) - nowMs);
-      var fallbackMins = status === "weekly_cap" ? 7 * 24 * 60 : account.sessionWindow.durationMinutes;
-      var pct = computeProgressPercent(activeStartedAt, activeResetAt, fallbackMins, nowMs);
+    var sessionActive = account.sessionWindow.enabled && account.sessionWindow.resetAt && Date.parse(account.sessionWindow.resetAt) > nowMs;
+    var weeklyActive = account.weeklyWindow.enabled && account.weeklyWindow.resetAt && Date.parse(account.weeklyWindow.resetAt) > nowMs;
+    var hasAnyCooldown = sessionActive || weeklyActive;
 
-      rightHtml =
-        '<div class="row-actions">' +
-        '  <div class="cooldown-readout">' +
-        '    <div class="cooldown-hms" data-countdown-id="' + escapeHtml(account.id) + '" style="color:' + meta.color + '">' + formatCountdown(msRemaining) + "</div>" +
-        '    <div class="cooldown-clock" data-clock-id="' + escapeHtml(account.id) + '">' + escapeHtml(formatResetClockTime(activeResetAt, nowMs)) + "</div>" +
-        '    <div class="progress-track" role="progressbar" aria-valuenow="' + Math.round(pct) + '" aria-valuemin="0" aria-valuemax="100">' +
-        '      <div class="progress-fill" data-progress-id="' + escapeHtml(account.id) + '" style="transform:scaleX(' + (pct / 100).toFixed(4) + ");background-color:" + meta.dot + '"></div>' +
-        "    </div>" +
-        "  </div>" +
+    var dualChips = [];
+    if (account.sessionWindow.enabled) {
+      var sHrs = Math.round((account.sessionWindow.durationMinutes / 60) * 10) / 10;
+      if (sessionActive) {
+        var sRem = Math.max(0, Date.parse(account.sessionWindow.resetAt) - nowMs);
+        dualChips.push(
+          '<div class="limit-chip" style="background:var(--status-cooling-bg)">' +
+          '  <div class="limit-chip-top"><span class="limit-chip-label">' + sHrs + 'h Limit</span><span class="limit-chip-val" data-countdown-id="' + escapeHtml(account.id) + '" style="color:var(--status-cooling)">' + formatCountdown(sRem) + "</span></div>" +
+          '  <div style="font-size:10px;color:var(--text-secondary)" data-clock-id="' + escapeHtml(account.id) + '">' + escapeHtml(formatResetClockTime(account.sessionWindow.resetAt, nowMs)) + "</div>" +
+          "</div>"
+        );
+      } else {
+        dualChips.push(
+          '<div class="limit-chip">' +
+          '  <div class="limit-chip-top"><span class="limit-chip-label">' + sHrs + 'h Limit</span><span class="limit-chip-val" style="color:var(--status-ready)">Ready</span></div>' +
+          "</div>"
+        );
+      }
+    }
+    if (account.weeklyWindow.enabled) {
+      var wDays = account.weeklyWindow.durationDays || 7;
+      if (weeklyActive) {
+        var wRem = Math.max(0, Date.parse(account.weeklyWindow.resetAt) - nowMs);
+        dualChips.push(
+          '<div class="limit-chip" style="background:var(--status-weekly-bg)">' +
+          '  <div class="limit-chip-top"><span class="limit-chip-label">' + wDays + 'd Weekly</span><span class="limit-chip-val" style="color:var(--status-weekly)">' + formatCompactDuration(wRem) + "</span></div>" +
+          '  <div style="font-size:10px;color:var(--text-secondary)">' + escapeHtml(formatResetClockTime(account.weeklyWindow.resetAt, nowMs)) + "</div>" +
+          "</div>"
+        );
+      } else {
+        dualChips.push(
+          '<div class="limit-chip">' +
+          '  <div class="limit-chip-top"><span class="limit-chip-label">' + wDays + 'd Weekly</span><span class="limit-chip-val" style="color:var(--status-ready)">Ready</span></div>' +
+          "</div>"
+        );
+      }
+    }
+
+    var rightHtml = '<div class="row-actions">';
+    rightHtml += '<div class="dual-limits">' + dualChips.join("") + "</div>";
+    if (hasAnyCooldown) {
+      rightHtml +=
         '  <button type="button" class="mini-btn borderless tactile" data-action="reset-now" data-id="' + escapeHtml(account.id) + '">' +
         '    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>' +
-        "    <span>Reset Now</span>" +
-        "  </button>" +
-        "</div>";
+        "    <span>Reset</span>" +
+        "  </button>";
     } else {
       var useCls = status === "in_use" ? "mini-btn in-use-active tactile" : "mini-btn borderless tactile";
-      var limitCls = isPopOpen ? "mini-btn limit-active tactile" : "mini-btn tactile";
-
-      rightHtml =
-        '<div class="row-actions">' +
+      rightHtml +=
         '  <button type="button" class="' + useCls + '" data-action="toggle-use" data-id="' + escapeHtml(account.id) + '" aria-pressed="' + (status === "in_use") + '">' +
         (status === "in_use" ? "In Use" : "Use") +
-        "  </button>" +
-        '  <button type="button" class="' + limitCls + '" data-action="toggle-popover" data-id="' + escapeHtml(account.id) + '" aria-expanded="' + isPopOpen + '">' +
-        "    Limit Hit" +
-        "  </button>" +
-        (isPopOpen ? renderPopoverHtml(account, placement) : "") +
-        "</div>";
+        "  </button>";
     }
+    var limitCls = isPopOpen ? "mini-btn limit-active tactile" : "mini-btn tactile";
+    rightHtml +=
+      '  <button type="button" class="' + limitCls + '" data-action="toggle-popover" data-id="' + escapeHtml(account.id) + '" aria-expanded="' + isPopOpen + '">' +
+      "    Limit Hit" +
+      "  </button>" +
+      (isPopOpen ? renderPopoverHtml(account, placement) : "") +
+      "</div>";
 
     var copyBadgeHtml = isCopied
       ? '<span class="copy-copied-badge">' +
@@ -840,6 +874,102 @@
     );
   }
 
+  function renderCalendarViewHtml(nowMs) {
+    var nowDate = new Date(nowMs);
+    var year = nowDate.getFullYear();
+    var month = nowDate.getMonth();
+    var todayKey = year + "-" + String(month + 1).padStart(2, "0") + "-" + String(nowDate.getDate()).padStart(2, "0");
+
+    var events = [];
+    for (var i = 0; i < state.accounts.length; i++) {
+      var acc = state.accounts[i];
+      if (acc.sessionWindow.enabled && acc.sessionWindow.resetAt && Date.parse(acc.sessionWindow.resetAt) > nowMs) {
+        var sd = new Date(acc.sessionWindow.resetAt);
+        events.push({
+          account: acc,
+          kind: "session",
+          ms: sd.getTime(),
+          iso: acc.sessionWindow.resetAt,
+          dateKey: sd.getFullYear() + "-" + String(sd.getMonth() + 1).padStart(2, "0") + "-" + String(sd.getDate()).padStart(2, "0")
+        });
+      }
+      if (acc.weeklyWindow.enabled && acc.weeklyWindow.resetAt && Date.parse(acc.weeklyWindow.resetAt) > nowMs) {
+        var wd = new Date(acc.weeklyWindow.resetAt);
+        events.push({
+          account: acc,
+          kind: "weekly",
+          ms: wd.getTime(),
+          iso: acc.weeklyWindow.resetAt,
+          dateKey: wd.getFullYear() + "-" + String(wd.getMonth() + 1).padStart(2, "0") + "-" + String(wd.getDate()).padStart(2, "0")
+        });
+      }
+    }
+    events.sort(function (a, b) { return a.ms - b.ms; });
+
+    var first = new Date(year, month, 1);
+    var startOffset = first.getDay();
+    var daysInMonth = new Date(year, month + 1, 0).getDate();
+    var cells = [];
+    for (var p = startOffset - 1; p >= 0; p--) {
+      var prevD = new Date(year, month, -p);
+      cells.push({ d: prevD, inMonth: false, key: prevD.getFullYear() + "-" + String(prevD.getMonth() + 1).padStart(2, "0") + "-" + String(prevD.getDate()).padStart(2, "0") });
+    }
+    for (var day = 1; day <= daysInMonth; day++) {
+      var curD = new Date(year, month, day);
+      cells.push({ d: curD, inMonth: true, key: curD.getFullYear() + "-" + String(curD.getMonth() + 1).padStart(2, "0") + "-" + String(curD.getDate()).padStart(2, "0") });
+    }
+    while (cells.length % 7 !== 0) {
+      var nDay = cells.length - startOffset - daysInMonth + 1;
+      var nxtD = new Date(year, month + 1, nDay);
+      cells.push({ d: nxtD, inMonth: false, key: nxtD.getFullYear() + "-" + String(nxtD.getMonth() + 1).padStart(2, "0") + "-" + String(nxtD.getDate()).padStart(2, "0") });
+    }
+
+    var monthTitle = first.toLocaleDateString([], { month: "long", year: "numeric" });
+    var cellsHtml = cells.map(function (c) {
+      var dayEvs = events.filter(function (ev) { return ev.dateKey === c.key; });
+      var isToday = c.key === todayKey;
+      var isSel = c.key === state.calDateKey;
+      var pills = dayEvs.slice(0, 2).map(function (ev) {
+        var bg = ev.kind === "weekly" ? "var(--status-weekly-bg)" : "var(--status-cooling-bg)";
+        var col = ev.kind === "weekly" ? "var(--status-weekly)" : "var(--status-cooling)";
+        return '<div class="cal-pill" style="background:' + bg + ";color:" + col + '">' + escapeHtml(ev.account.label) + "</div>";
+      }).join("");
+      return (
+        '<button type="button" class="cal-cell' + (c.inMonth ? "" : " muted") + (isSel ? " selected" : "") + '" data-action="cal-day" data-day="' + c.key + '">' +
+        '  <span class="cal-day-num' + (isToday ? " today" : "") + '">' + c.d.getDate() + "</span>" +
+        pills +
+        "</button>"
+      );
+    }).join("");
+
+    var selEvs = events.filter(function (ev) { return ev.dateKey === state.calDateKey; });
+    var agendaHtml = selEvs.length === 0
+      ? '<div style="padding:14px;font-size:12px;color:var(--text-tertiary);text-align:center">No resets scheduled on ' + escapeHtml(state.calDateKey) + ". Click a highlighted day or trigger Limit Hit.</div>"
+      : selEvs.map(function (ev) {
+          var col = ev.kind === "weekly" ? "var(--status-weekly)" : "var(--status-cooling)";
+          return (
+            '<div class="account-row" style="padding:9px 14px">' +
+            '  <div class="row-left">' +
+            providerSvg(ev.account.provider, 16) +
+            '    <div><strong style="font-size:12.5px">' + escapeHtml(ev.account.label) + '</strong><div style="font-size:11px;color:var(--text-tertiary)">' + (ev.kind === "weekly" ? "Weekly Cap Reset" : "5h Session Reset") + " · " + escapeHtml(ev.account.profileHint || ev.account.planTier) + "</div></div>" +
+            "  </div>" +
+            '  <div class="mono" style="font-size:11.5px;font-weight:600;color:' + col + '">' + escapeHtml(formatResetClockTime(ev.iso, nowMs)) + "</div>" +
+            "</div>"
+          );
+        }).join("");
+
+    return (
+      '<div class="cal-wrap">' +
+      '  <div class="cal-head"><span>' + escapeHtml(monthTitle) + '</span><span style="font-size:11.5px;color:var(--text-tertiary)">' + events.length + " scheduled resets</span></div>" +
+      '  <div class="cal-grid">' +
+      '    <div class="cal-weekdays"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>' +
+      '    <div class="cal-days">' + cellsHtml + "</div>" +
+      "  </div>" +
+      '  <div class="group-block"><div class="group-header"><span>Schedule · ' + escapeHtml(state.calDateKey) + '</span><span>' + selEvs.length + '</span></div><div class="inset-list">' + agendaHtml + "</div></div>" +
+      "</div>"
+    );
+  }
+
   function renderStageFull() {
     var nowMs = Date.now();
     var stats = computeStats(nowMs);
@@ -847,10 +977,20 @@
 
     var titleEl = document.getElementById("toolbarTitle");
     if (titleEl) {
-      if (state.statusFilter === "ready") titleEl.textContent = "Ready Now";
+      if (state.statusFilter === "calendar") titleEl.textContent = "Reset Calendar";
+      else if (state.statusFilter === "ready") titleEl.textContent = "Ready Now";
       else if (state.statusFilter === "cooling") titleEl.textContent = "Cooling Down";
       else if (state.providerFilter === "All") titleEl.textContent = "All Accounts";
       else titleEl.textContent = state.providerFilter;
+    }
+
+    var container = document.getElementById("accountGroups");
+    if (!container) return;
+
+    if (state.statusFilter === "calendar") {
+      container.innerHTML = renderCalendarViewHtml(nowMs);
+      renderJsonInspector();
+      return;
     }
 
     var visible = getVisibleAccounts(nowMs);
@@ -861,9 +1001,6 @@
       if (st === "in_use" || st === "ready") avail.push(visible[i]);
       else cool.push(visible[i]);
     }
-
-    var container = document.getElementById("accountGroups");
-    if (!container) return;
 
     if (visible.length === 0) {
       container.innerHTML =
@@ -1437,6 +1574,12 @@
       if (!btn) return;
       var action = btn.getAttribute("data-action");
       var id = btn.getAttribute("data-id");
+
+      if (action === "cal-day") {
+        state.calDateKey = btn.getAttribute("data-day");
+        renderStageFull();
+        return;
+      }
 
       if (action === "clear-filters") {
         state.providerFilter = "All";

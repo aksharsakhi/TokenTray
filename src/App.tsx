@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Calendar,
   ChevronLeft,
   Monitor,
   Moon,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import { AccountRow } from "./components/AccountRow";
 import { AddAccountModal } from "./components/AddAccountModal";
+import { CalendarPage } from "./components/CalendarPage";
 import { SettingsPage } from "./components/SettingsPage";
 import { ActivePage, Sidebar, StatusViewFilter } from "./components/Sidebar";
 import { SummaryBar } from "./components/SummaryBar";
@@ -175,6 +177,7 @@ export function App() {
 
   const viewTitle = useMemo(() => {
     if (activePage === "settings") return "Settings";
+    if (activePage === "calendar") return "Reset Calendar";
     if (statusFilter === "ready") return "Ready Now";
     if (statusFilter === "cooling") return "Cooling Down";
     if (filter === "All") return "All Accounts";
@@ -233,6 +236,7 @@ export function App() {
           statusFilter={statusFilter}
           onSelectProvider={handleSelectProvider}
           onSelectStatus={handleSelectStatus}
+          onOpenCalendar={() => setActivePage("calendar")}
           onOpenSettings={() => setActivePage("settings")}
           isMacOS={isMacOS}
         />
@@ -258,7 +262,7 @@ export function App() {
               <PanelLeft className="w-4 h-4" />
             </button>
 
-            {activePage === "settings" && (
+            {(activePage === "settings" || activePage === "calendar") && (
               <button
                 type="button"
                 onClick={() => setActivePage("accounts")}
@@ -319,6 +323,25 @@ export function App() {
               type="button"
               onClick={() =>
                 setActivePage((prev) =>
+                  prev === "calendar" ? "accounts" : "calendar"
+                )
+              }
+              title="Reset Calendar"
+              aria-label="Open reset calendar"
+              aria-pressed={activePage === "calendar"}
+              className={`apple-press w-7 h-7 rounded-[7px] flex items-center justify-center cursor-pointer ${
+                activePage === "calendar"
+                  ? "bg-[var(--bg-sidebar-active)] text-[var(--accent)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
+              }`}
+            >
+              <Calendar className="w-[15px] h-[15px]" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setActivePage((prev) =>
                   prev === "settings" ? "accounts" : "settings"
                 )
               }
@@ -361,6 +384,16 @@ export function App() {
                 onReplaceAccounts={replaceAllAccounts}
                 onLoadDemo={loadDemoData}
                 onClearAll={clearAllAccounts}
+              />
+            ) : activePage === "calendar" ? (
+              <CalendarPage
+                accounts={accounts}
+                nowMs={nowMs}
+                onResetNow={resetNow}
+                onEditAccount={(acc) => {
+                  setEditingAccount(acc);
+                  setIsAddModalOpen(true);
+                }}
               />
             ) : (
               <>

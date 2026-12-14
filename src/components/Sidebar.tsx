@@ -1,11 +1,11 @@
 import React from "react";
-import { Layers, Settings } from "lucide-react";
+import { Calendar, Layers, Settings } from "lucide-react";
 import { Account, Provider, ProviderFilter } from "../types/account";
 import { SummaryStats } from "../hooks/useTokenTray";
 import { ProviderIcon } from "./ProviderIcon";
 
 export type StatusViewFilter = "all" | "ready" | "cooling";
-export type ActivePage = "accounts" | "settings";
+export type ActivePage = "accounts" | "calendar" | "settings";
 
 interface SidebarProps {
   accounts: Account[];
@@ -15,6 +15,7 @@ interface SidebarProps {
   statusFilter: StatusViewFilter;
   onSelectProvider: (filter: ProviderFilter) => void;
   onSelectStatus: (status: StatusViewFilter) => void;
+  onOpenCalendar: () => void;
   onOpenSettings: () => void;
   isMacOS: boolean;
 }
@@ -34,6 +35,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   statusFilter,
   onSelectProvider,
   onSelectStatus,
+  onOpenCalendar,
   onOpenSettings,
   isMacOS,
 }) => {
@@ -171,6 +173,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   aria-hidden="true"
                 />
                 <span className="truncate">Cooling Down</span>
+              </span>
+              <span className="tabular-nums text-[12px] text-[var(--text-tertiary)]">
+                {stats.coolingCount + stats.weeklyCapCount}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenCalendar}
+              className={`apple-press w-full flex items-center justify-between px-2.5 py-[6px] rounded-[7px] text-[13px] cursor-pointer ${
+                activePage === "calendar"
+                  ? "font-medium"
+                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-sidebar-hover)]"
+              }`}
+              style={
+                activePage === "calendar"
+                  ? {
+                      backgroundColor: "var(--bg-sidebar-active)",
+                      color: "var(--accent)",
+                    }
+                  : undefined
+              }
+            >
+              <span className="flex items-center gap-2 min-w-0">
+                <Calendar className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="truncate">Calendar</span>
               </span>
               <span className="tabular-nums text-[12px] text-[var(--text-tertiary)]">
                 {stats.coolingCount + stats.weeklyCapCount}

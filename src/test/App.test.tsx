@@ -26,7 +26,9 @@ describe("TokenTray App integration", () => {
     expect(screen.queryByText("akshar.work@gmail.com")).not.toBeInTheDocument();
     expect(screen.getByText("claude.studio@icloud.com")).toBeInTheDocument();
 
-    // 3. Reset Claude Pro now -> flips from Cooling Down to Ready
+    // 3. Verify dual limits (both 5h Limit and 7d Weekly) are visible on Claude Pro, then Reset
+    expect(screen.getByText(/5h Limit/i)).toBeInTheDocument();
+    expect(screen.getByText(/7d Weekly/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Reset Now/i }));
     expect(screen.getByRole("button", { name: /Limit Hit/i })).toBeInTheDocument();
 
@@ -36,6 +38,11 @@ describe("TokenTray App integration", () => {
     fireEvent.change(quickInput, { target: { value: "2h 15m" } });
     fireEvent.submit(quickInput.closest("form")!);
     expect(screen.getByRole("button", { name: /Reset Now/i })).toBeInTheDocument();
+
+    // 4b. Open Calendar Page and verify scheduled reset appears
+    fireEvent.click(screen.getByRole("button", { name: /Open reset calendar/i }));
+    expect(await screen.findByRole("region", { name: /Reset Calendar/i })).toBeInTheDocument();
+    expect(screen.getByText(/All Upcoming Resets/i)).toBeInTheDocument();
 
     // 5. Switch back to All, test search filter, and add a Custom account with manual cooling period
     fireEvent.click(screen.getByRole("tab", { name: /All/i }));
@@ -75,9 +82,11 @@ describe("TokenTray App integration", () => {
       expect(screen.queryByText("Cursor Pro #1")).not.toBeInTheDocument();
     });
 
-    // 7. Open Settings Page, toggle Dark theme, and Clear All Accounts
+    // 7. Open Settings Page, toggle Light & Dark theme, and Clear All Accounts
     fireEvent.click(screen.getByRole("button", { name: /Open settings/i }));
     const settingsRegion = await screen.findByRole("region", { name: /TokenTray Settings/i });
+    fireEvent.click(within(settingsRegion).getByRole("button", { name: /^Light$/i }));
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
     fireEvent.click(within(settingsRegion).getByRole("button", { name: /^Dark$/i }));
     expect(document.documentElement.classList.contains("dark")).toBe(true);
 

@@ -14,36 +14,36 @@ export const PLAN_PRESETS: PlanPreset[] = [
     planTier: "Free",
     sessionEnabled: true,
     sessionDurationMinutes: 300,
-    weeklyEnabled: false,
+    weeklyEnabled: true,
     weeklyDurationDays: 7,
-    description: "5h rolling compute window · baseline limit + optional weekly cap",
+    description: "5h rolling compute window + weekly cap · baseline limit",
   },
   {
     provider: "Gemini",
     planTier: "AI Plus",
     sessionEnabled: true,
     sessionDurationMinutes: 300,
-    weeklyEnabled: false,
+    weeklyEnabled: true,
     weeklyDurationDays: 7,
-    description: "5h rolling compute window · 2× compute allowance + weekly cap",
+    description: "5h rolling compute window + weekly cap · 2× compute allowance",
   },
   {
     provider: "Gemini",
     planTier: "AI Pro",
     sessionEnabled: true,
     sessionDurationMinutes: 300,
-    weeklyEnabled: false,
+    weeklyEnabled: true,
     weeklyDurationDays: 7,
-    description: "5h rolling compute window · 4× compute allowance + weekly cap",
+    description: "5h rolling compute window + weekly cap · 4× compute allowance",
   },
   {
     provider: "Gemini",
     planTier: "AI Ultra",
     sessionEnabled: true,
     sessionDurationMinutes: 300,
-    weeklyEnabled: false,
+    weeklyEnabled: true,
     weeklyDurationDays: 7,
-    description: "5h rolling compute window · 5×–20× Pro allowance + weekly cap",
+    description: "5h rolling compute window + weekly cap · 5×–20× Pro allowance",
   },
   {
     provider: "Gemini",
@@ -154,7 +154,7 @@ export function getPreset(provider: Provider, planTier: string): PlanPreset | un
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  theme: "system",
+  theme: "dark",
   notificationsEnabled: true,
   launchAtStartup: false,
 };
@@ -177,7 +177,7 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
         resetAt: null,
       },
       weeklyWindow: {
-        enabled: false,
+        enabled: true,
         durationDays: 7,
         startedAt: null,
         resetAt: null,
@@ -199,7 +199,7 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
         resetAt: null,
       },
       weeklyWindow: {
-        enabled: false,
+        enabled: true,
         durationDays: 7,
         startedAt: null,
         resetAt: null,
@@ -221,7 +221,7 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
         resetAt: minsFromNow(24),
       },
       weeklyWindow: {
-        enabled: false,
+        enabled: true,
         durationDays: 7,
         startedAt: null,
         resetAt: null,
@@ -243,7 +243,7 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
         resetAt: null,
       },
       weeklyWindow: {
-        enabled: false,
+        enabled: true,
         durationDays: 7,
         startedAt: null,
         resetAt: null,
@@ -265,7 +265,7 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
         resetAt: null,
       },
       weeklyWindow: {
-        enabled: false,
+        enabled: true,
         durationDays: 7,
         startedAt: null,
         resetAt: null,
@@ -287,7 +287,7 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
         resetAt: minsFromNow(105),
       },
       weeklyWindow: {
-        enabled: false,
+        enabled: true,
         durationDays: 7,
         startedAt: null,
         resetAt: null,
@@ -309,10 +309,10 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
         resetAt: minsFromNow(240),
       },
       weeklyWindow: {
-        enabled: false,
+        enabled: true,
         durationDays: 7,
-        startedAt: null,
-        resetAt: null,
+        startedAt: minsAgo(60 * 24 * 4),
+        resetAt: minsFromNow(60 * 24 * 3),
       },
       creditsNote: "",
       notifyOnReset: true,

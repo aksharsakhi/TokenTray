@@ -4,10 +4,9 @@ import { Account, AccountStatus } from "../types/account";
 import {
   computeProgressPercent,
   deriveAccountStatus,
+  formatCompactDuration,
   formatCountdown,
   formatResetClockTime,
-  getActiveResetAt,
-  getActiveStartedAt,
 } from "../utils/time";
 import { LimitHitPopover } from "./LimitHitPopover";
 import { ProviderIcon } from "./ProviderIcon";
@@ -56,6 +55,18 @@ const STATUS_META: Record<
   },
 };
 
+function formatWindowShortLabel(minutes: number): string {
+  if (minutes >= 1440 && minutes % 1440 === 0) {
+    return `${minutes / 1440}d`;
+  }
+  if (minutes % 60 === 0) {
+    return `${minutes / 60}h`;
+  }
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h > 0 ? `${h}h${m}m` : `${m}m`;
+}
+
 export const AccountRow: React.FC<AccountRowProps> = ({
   account,
   nowMs,
@@ -73,25 +84,43 @@ export const AccountRow: React.FC<AccountRowProps> = ({
 
   const status = deriveAccountStatus(account, nowMs);
   const meta = STATUS_META[status];
-  const isCooling = status === "cooling_down" || status === "weekly_cap";
 
-  const activeResetAt = getActiveResetAt(account, nowMs);
-  const activeStartedAt = getActiveStartedAt(account, nowMs);
-
-  const msRemaining = activeResetAt
-    ? Math.max(0, Date.parse(activeResetAt) - nowMs)
+  const sessionResetAt = account.sessionWindow.resetAt;
+  const sessionActive =
+    account.sessionWindow.enabled &&
+    !!sessionResetAt &&
+    Date.parse(sessionResetAt) > nowMs;
+  const sessionMsRemaining = sessionActive && sessionResetAt
+    ? Math.max(0, Date.parse(sessionResetAt) - nowMs)
     : 0;
-
-  const progressPct = activeResetAt
+  const sessionProgress = sessionActive && sessionResetAt
     ? computeProgressPercent(
-        activeStartedAt,
-        activeResetAt,
-        status === "weekly_cap"
-          ? (account.weeklyWindow.durationDays ?? 7) * 24 * 60
-          : account.sessionWindow.durationMinutes,
+        account.sessionWindow.startedAt,
+        sessionResetAt,
+        account.sessionWindow.durationMinutes,
         nowMs
       )
+    : 100;
+
+  const weeklyResetAt = account.weeklyWindow.resetAt;
+  const weeklyDays = account.weeklyWindow.durationDays ?? 7;
+  const weeklyActive =
+    account.weeklyWindow.enabled &&
+    !!weeklyResetAt &&
+    Date.parse(weeklyResetAt) > nowMs;
+  const weeklyMsRemaining = weeklyActive && weeklyResetAt
+    ? Math.max(0, Date.parse(weeklyResetAt) - nowMs)
     : 0;
+  const weeklyProgress = weeklyActive && weeklyResetAt
+    ? computeProgressPercent(
+        account.weeklyWindow.startedAt,
+        weeklyResetAt,
+        weeklyDays * 24 * 60,
+        nowMs
+      )
+    : 100;
+
+  const hasAnyActiveCooldown = sessionActive || weeklyActive;
 
   const handleCopyLabel = async () => {
     try {
@@ -107,7 +136,7 @@ export const AccountRow: React.FC<AccountRowProps> = ({
     <div
       role="listitem"
       aria-label={`${account.label} (${account.provider} ${account.planTier})`}
-      className="group relative flex items-center justify-between gap-4 px-4 py-3 transition-colors duration-100 hover:bg-[var(--bg-surface-hover)]"
+      className="group relative flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 transition-colors duration-100 hover:bg-[var(--bg-surface-hover)]"
     >
       {/* Left: Provider Logo + Status Dot + Identity */}
       <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -183,93 +212,184 @@ export const AccountRow: React.FC<AccountRowProps> = ({
         </div>
       </div>
 
-      {/* Right: Countdown OR Action Controls */}
-      <div className="flex items-center gap-3 shrink-0">
-        {isCooling && activeResetAt ? (
-          <div className="flex items-center gap-3.5">
-            <div className="text-right">
-              <div
-                className="font-mono-tabular text-[14px] font-semibold leading-tight"
-                style={{ color: meta.colorVar }}
-              >
-                {formatCountdown(msRemaining)}
-              </div>
-              <div className="text-[11px] text-[var(--text-tertiary)] mt-0.5">
-                {formatResetClockTime(activeResetAt, nowMs)}
-              </div>
-              <div
-                className="w-[104px] h-[3px] rounded-full overflow-hidden mt-1 ml-auto"
-                style={{ backgroundColor: "var(--bg-segment)" }}
-                role="progressbar"
-                aria-valuenow={Math.round(progressPct)}
-                aria-valuemin={0}
-                aria-valuemax={100}
-              >
-                <div
-                  className="h-full rounded-full transition-[width] duration-700 ease-linear"
-                  style={{
-                    width: `${progressPct}%`,
-                    backgroundColor: meta.dotVar,
-                  }}
-                />
-              </div>
+      {/* Middle: Dual Limits Readout (5h Session + Weekly Cap shown clearly) */}
+      <div className="flex items-center gap-2 flex-wrap sm:justify-end">
+        {account.sessionWindow.enabled && (
+          <div
+            className="flex flex-col justify-center min-w-[106px] px-2.5 py-1.5 rounded-[8px] border border-[var(--border-hairline)]"
+            style={{
+              backgroundColor: sessionActive
+                ? "var(--status-cooling-bg)"
+                : "var(--bg-surface-secondary)",
+            }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.04em] text-[var(--text-tertiary)]">
+                {formatWindowShortLabel(account.sessionWindow.durationMinutes)} Limit
+              </span>
+              {sessionActive ? (
+                <span
+                  className="font-mono-tabular text-[11.5px] font-semibold"
+                  style={{ color: "var(--status-cooling)" }}
+                >
+                  {formatCountdown(sessionMsRemaining)}
+                </span>
+              ) : (
+                <span
+                  className="inline-flex items-center gap-1 text-[11px] font-medium"
+                  style={{ color: "var(--status-ready)" }}
+                >
+                  <span
+                    className="w-1.5 h-1.5 rounded-full"
+                    style={{ backgroundColor: "var(--status-ready-dot)" }}
+                    aria-hidden="true"
+                  />
+                  Ready
+                </span>
+              )}
             </div>
-
-            <button
-              type="button"
-              onClick={() => onResetNow(account.id)}
-              className="apple-press inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[7px] text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-secondary)] cursor-pointer"
-            >
-              <RotateCcw className="w-3 h-3" />
-              Reset Now
-            </button>
+            {sessionActive && sessionResetAt ? (
+              <>
+                <div className="text-[10.5px] text-[var(--text-secondary)] mt-0.5">
+                  {formatResetClockTime(sessionResetAt, nowMs)}
+                </div>
+                <div
+                  className="w-full h-[2.5px] rounded-full overflow-hidden mt-1"
+                  style={{ backgroundColor: "var(--bg-segment)" }}
+                  role="progressbar"
+                  aria-valuenow={Math.round(sessionProgress)}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                >
+                  <div
+                    className="h-full rounded-full transition-[width] duration-700 ease-linear"
+                    style={{
+                      width: `${sessionProgress}%`,
+                      backgroundColor: "var(--status-cooling-dot)",
+                    }}
+                  />
+                </div>
+              </>
+            ) : null}
           </div>
+        )}
+
+        {account.weeklyWindow.enabled && (
+          <div
+            className="flex flex-col justify-center min-w-[106px] px-2.5 py-1.5 rounded-[8px] border border-[var(--border-hairline)]"
+            style={{
+              backgroundColor: weeklyActive
+                ? "var(--status-weekly-bg)"
+                : "var(--bg-surface-secondary)",
+            }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.04em] text-[var(--text-tertiary)]">
+                {weeklyDays}d Weekly
+              </span>
+              {weeklyActive ? (
+                <span
+                  className="font-mono-tabular text-[11.5px] font-semibold"
+                  style={{ color: "var(--status-weekly)" }}
+                >
+                  {formatCompactDuration(weeklyMsRemaining)}
+                </span>
+              ) : (
+                <span
+                  className="inline-flex items-center gap-1 text-[11px] font-medium"
+                  style={{ color: "var(--status-ready)" }}
+                >
+                  <span
+                    className="w-1.5 h-1.5 rounded-full"
+                    style={{ backgroundColor: "var(--status-ready-dot)" }}
+                    aria-hidden="true"
+                  />
+                  Ready
+                </span>
+              )}
+            </div>
+            {weeklyActive && weeklyResetAt ? (
+              <>
+                <div className="text-[10.5px] text-[var(--text-secondary)] mt-0.5">
+                  {formatResetClockTime(weeklyResetAt, nowMs)}
+                </div>
+                <div
+                  className="w-full h-[2.5px] rounded-full overflow-hidden mt-1"
+                  style={{ backgroundColor: "var(--bg-segment)" }}
+                  role="progressbar"
+                  aria-valuenow={Math.round(weeklyProgress)}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                >
+                  <div
+                    className="h-full rounded-full transition-[width] duration-700 ease-linear"
+                    style={{
+                      width: `${weeklyProgress}%`,
+                      backgroundColor: "var(--status-weekly-dot)",
+                    }}
+                  />
+                </div>
+              </>
+            ) : null}
+          </div>
+        )}
+      </div>
+
+      {/* Right: Action Controls */}
+      <div className="flex items-center gap-1.5 shrink-0 relative">
+        {hasAnyActiveCooldown ? (
+          <button
+            type="button"
+            onClick={() => onResetNow(account.id)}
+            className="apple-press inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-secondary)] cursor-pointer"
+          >
+            <RotateCcw className="w-3 h-3" />
+            Reset Now
+          </button>
         ) : (
-          <div className="flex items-center gap-1.5 relative">
-            <button
-              type="button"
-              onClick={() => onToggleInUse(account.id)}
-              aria-pressed={status === "in_use"}
-              className={`apple-press px-2.5 py-1 rounded-[7px] text-[12px] font-medium cursor-pointer ${
-                status === "in_use"
-                  ? ""
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-secondary)]"
-              }`}
-              style={
-                status === "in_use"
-                  ? {
-                      backgroundColor: "var(--status-in-use-bg)",
-                      color: "var(--status-in-use)",
-                    }
-                  : undefined
-              }
-            >
-              {status === "in_use" ? "In Use" : "Use"}
-            </button>
+          <button
+            type="button"
+            onClick={() => onToggleInUse(account.id)}
+            aria-pressed={status === "in_use"}
+            className={`apple-press px-2.5 py-1 rounded-[7px] text-[12px] font-medium cursor-pointer ${
+              status === "in_use"
+                ? ""
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-secondary)]"
+            }`}
+            style={
+              status === "in_use"
+                ? {
+                    backgroundColor: "var(--status-in-use-bg)",
+                    color: "var(--status-in-use)",
+                  }
+                : undefined
+            }
+          >
+            {status === "in_use" ? "In Use" : "Use"}
+          </button>
+        )}
 
-            <button
-              type="button"
-              onClick={onTogglePopover}
-              aria-expanded={isPopoverOpen}
-              className="apple-press px-2.5 py-1 rounded-[7px] text-[12px] font-medium border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-secondary)] cursor-pointer"
-            >
-              Limit Hit
-            </button>
+        <button
+          type="button"
+          onClick={onTogglePopover}
+          aria-expanded={isPopoverOpen}
+          className="apple-press px-2.5 py-1 rounded-[7px] text-[12px] font-medium border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-secondary)] cursor-pointer"
+        >
+          Limit Hit
+        </button>
 
-            {isPopoverOpen && (
-              <LimitHitPopover
-                account={account}
-                placement={popoverPlacement}
-                onClose={onClosePopover}
-                onStartSessionCooldown={(date) =>
-                  onStartSessionCooldown(account.id, date)
-                }
-                onStartWeeklyCooldown={(date) =>
-                  onStartWeeklyCooldown(account.id, date)
-                }
-              />
-            )}
-          </div>
+        {isPopoverOpen && (
+          <LimitHitPopover
+            account={account}
+            placement={popoverPlacement}
+            onClose={onClosePopover}
+            onStartSessionCooldown={(date) =>
+              onStartSessionCooldown(account.id, date)
+            }
+            onStartWeeklyCooldown={(date) =>
+              onStartWeeklyCooldown(account.id, date)
+            }
+          />
         )}
 
         <button
@@ -277,7 +397,7 @@ export const AccountRow: React.FC<AccountRowProps> = ({
           onClick={() => onEdit(account)}
           title="Edit account"
           aria-label={`Edit ${account.label}`}
-          className="apple-press w-7 h-7 rounded-[7px] flex items-center justify-center text-[var(--text-tertiary)] opacity-40 group-hover:opacity-100 focus-visible:opacity-100 hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-secondary)] cursor-pointer"
+          className="apple-press w-7 h-7 rounded-[7px] flex items-center justify-center text-[var(--text-tertiary)] opacity-45 group-hover:opacity-100 focus-visible:opacity-100 hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-secondary)] cursor-pointer"
         >
           <Pencil className="w-3.5 h-3.5" />
         </button>
