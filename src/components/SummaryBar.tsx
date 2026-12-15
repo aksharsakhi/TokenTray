@@ -31,14 +31,15 @@ export const SummaryBar: React.FC<SummaryBarProps> = ({ stats }) => {
               {stats.availableCount}
             </span>
             <span className="text-[11.5px] text-[var(--text-secondary)] truncate tabular-nums">
-              {stats.availableCount} Ready
-              {stats.inUseCount > 0 ? ` (${stats.inUseCount} in use)` : ""}
+              {stats.inUseCount > 0
+                ? `${stats.inUseCount} active now`
+                : `of ${stats.totalCount} total`}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Cell 2: On Cooldown */}
+      {/* Cell 2: Cooldown */}
       <div
         className="rounded-[12px] px-3.5 py-2.5 flex items-center justify-between border border-[var(--border-hairline)]"
         style={{ backgroundColor: "var(--bg-surface)" }}
@@ -50,23 +51,24 @@ export const SummaryBar: React.FC<SummaryBarProps> = ({ stats }) => {
               style={{ backgroundColor: "var(--status-cooling-dot)" }}
               aria-hidden="true"
             />
-            <span>Cooldown</span>
+            <span>On Cooldown</span>
           </div>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="text-[19px] font-semibold tracking-[-0.02em] text-[var(--text-primary)] tabular-nums leading-none">
               {stats.coolingCount + stats.weeklyCapCount}
             </span>
             <span className="text-[11.5px] text-[var(--text-secondary)] truncate tabular-nums">
-              {stats.coolingCount} Cooling
               {stats.weeklyCapCount > 0
-                ? ` · ${stats.weeklyCapCount} Weekly Cap`
-                : ""}
+                ? `${stats.coolingCount} session · ${stats.weeklyCapCount} weekly`
+                : stats.coolingCount > 0
+                ? "session cooling"
+                : "none locked"}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Cell 3: Next Unlock */}
+      {/* Cell 3: Next Reset */}
       <div
         className="rounded-[12px] px-3.5 py-2.5 flex items-center justify-between border border-[var(--border-hairline)]"
         style={{ backgroundColor: "var(--bg-surface)" }}
@@ -77,12 +79,14 @@ export const SummaryBar: React.FC<SummaryBarProps> = ({ stats }) => {
               className="w-2 h-2 rounded-full shrink-0"
               style={{
                 backgroundColor: stats.nextResetAccount
-                  ? "var(--accent)"
+                  ? stats.nextResetIsCooldown
+                    ? "var(--status-cooling-dot)"
+                    : "var(--accent)"
                   : "var(--status-ready-dot)",
               }}
               aria-hidden="true"
             />
-            <span>Next Unlock</span>
+            <span>{stats.nextResetIsCooldown ? "Next Unlock" : "Next Reset"}</span>
           </div>
           <div className="mt-1 flex items-baseline justify-between gap-2 min-w-0">
             {stats.nextResetAccount && stats.nextResetMsRemaining !== null ? (
@@ -92,7 +96,11 @@ export const SummaryBar: React.FC<SummaryBarProps> = ({ stats }) => {
                 </span>
                 <span
                   className="font-mono-tabular text-[13px] font-semibold shrink-0"
-                  style={{ color: "var(--status-cooling)" }}
+                  style={{
+                    color: stats.nextResetIsCooldown
+                      ? "var(--status-cooling)"
+                      : "var(--status-in-use)",
+                  }}
                 >
                   {formatCompactDuration(stats.nextResetMsRemaining)}
                 </span>
@@ -100,8 +108,8 @@ export const SummaryBar: React.FC<SummaryBarProps> = ({ stats }) => {
             ) : (
               <span className="text-[12.5px] text-[var(--text-tertiary)] truncate">
                 {stats.totalCount === 0
-                  ? "No accounts configured"
-                  : "All accounts ready"}
+                  ? "No accounts added"
+                  : "All windows idle"}
               </span>
             )}
           </div>

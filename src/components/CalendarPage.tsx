@@ -7,6 +7,8 @@ import { ProviderIcon } from "./ProviderIcon";
 interface CalendarPageProps {
   accounts: Account[];
   nowMs: number;
+  onResetSessionWindow?: (id: string) => void;
+  onResetWeeklyWindow?: (id: string) => void;
   onResetNow: (id: string) => void;
   onEditAccount: (account: Account) => void;
 }
@@ -15,6 +17,7 @@ interface ResetEvent {
   id: string;
   account: Account;
   kind: "session" | "weekly";
+  exhausted: boolean;
   resetAtIso: string;
   resetMs: number;
   dateKey: string;
@@ -32,6 +35,8 @@ const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export const CalendarPage: React.FC<CalendarPageProps> = ({
   accounts,
   nowMs,
+  onResetSessionWindow,
+  onResetWeeklyWindow,
   onResetNow,
   onEditAccount,
 }) => {
@@ -42,7 +47,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
   const [viewMonth, setViewMonth] = useState(() => today.getMonth());
   const [selectedDateKey, setSelectedDateKey] = useState(() => todayKey);
 
-  // Collect all active reset events (both Session 5h and Weekly 7d!)
+  // Collect all active reset events (both Session & Weekly/Long rolling or exhausted)
   const events = useMemo(() => {
     const list: ResetEvent[] = [];
     for (const acc of accounts) {
@@ -53,6 +58,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
             id: `${acc.id}-session`,
             account: acc,
             kind: "session",
+            exhausted: acc.sessionWindow.exhausted !== false,
             resetAtIso: acc.sessionWindow.resetAt,
             resetMs: ms,
             dateKey: toDateKey(new Date(ms)),
@@ -66,6 +72,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
             id: `${acc.id}-weekly`,
             account: acc,
             kind: "weekly",
+            exhausted: acc.weeklyWindow.exhausted !== false,
             resetAtIso: acc.weeklyWindow.resetAt,
             resetMs: ms,
             dateKey: toDateKey(new Date(ms)),
@@ -330,8 +337,12 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                       </button>
                       <div className="text-[11px] text-[var(--text-tertiary)] truncate">
                         {ev.kind === "weekly"
-                          ? "Weekly Cap Reset"
-                          : "Session Reset"}{" "}
+                          ? ev.exhausted
+                            ? "Weekly Cap Hit"
+                            : "Weekly Cycle Reset"
+                          : ev.exhausted
+                          ? "Session Cooldown Reset"
+                          : "Session Window Refresh"}{" "}
                         · {ev.account.profileHint || ev.account.planTier}
                       </div>
                     </div>
@@ -360,9 +371,21 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
 
                     <button
                       type="button"
-                      onClick={() => onResetNow(ev.account.id)}
-                      title="Reset Now"
-                      aria-label={`Reset ${ev.account.label} now`}
+                      onClick={() => {
+                        if (ev.kind === "session" && onResetSessionWindow) {
+                          onResetSessionWindow(ev.account.id);
+                        } else if (ev.kind === "weekly" && onResetWeeklyWindow) {
+                          onResetWeeklyWindow(ev.account.id);
+                        } else {
+                          onResetNow(ev.account.id);
+                        }
+                      }}
+                      title={
+                        ev.kind === "weekly"
+                          ? "Reset weekly window"
+                          : "Reset session window"
+                      }
+                      aria-label={`Reset ${ev.account.label} ${ev.kind} window`}
                       className="apple-press w-7 h-7 rounded-[7px] flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-secondary)] cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
@@ -420,7 +443,13 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                                 : "var(--status-cooling)",
                           }}
                         >
-                          {ev.kind === "weekly" ? "Weekly Cap" : "Session"}
+                          {ev.kind === "weekly"
+                            ? ev.exhausted
+                              ? "Weekly Cap"
+                              : "Weekly Cycle"
+                            : ev.exhausted
+                            ? "Session Limit"
+                            : "Session Refresh"}
                         </span>{" "}
                         · {formatResetClockTime(ev.resetAtIso, nowMs)}
                       </div>

@@ -1,19 +1,30 @@
 import { Account, AccountStatus } from "../types/account";
 
+export function isWindowRunning(
+  window: { enabled: boolean; resetAt: string | null },
+  nowMs: number
+): boolean {
+  return (
+    window.enabled &&
+    !!window.resetAt &&
+    Date.parse(window.resetAt) > nowMs
+  );
+}
+
+export function isWindowExhausted(
+  window: { enabled: boolean; resetAt: string | null; exhausted?: boolean },
+  nowMs: number
+): boolean {
+  // Note: legacy data without `exhausted` defined and a non-null resetAt treated as exhausted
+  return isWindowRunning(window, nowMs) && window.exhausted !== false;
+}
+
 export function deriveAccountStatus(account: Account, nowMs: number): AccountStatus {
-  if (
-    account.weeklyWindow.enabled &&
-    account.weeklyWindow.resetAt &&
-    Date.parse(account.weeklyWindow.resetAt) > nowMs
-  ) {
+  if (isWindowExhausted(account.weeklyWindow, nowMs)) {
     return "weekly_cap";
   }
 
-  if (
-    account.sessionWindow.enabled &&
-    account.sessionWindow.resetAt &&
-    Date.parse(account.sessionWindow.resetAt) > nowMs
-  ) {
+  if (isWindowExhausted(account.sessionWindow, nowMs)) {
     return "cooling_down";
   }
 
@@ -28,7 +39,18 @@ export function getActiveResetAt(account: Account, nowMs: number): string | null
   const status = deriveAccountStatus(account, nowMs);
   if (status === "weekly_cap") return account.weeklyWindow.resetAt;
   if (status === "cooling_down") return account.sessionWindow.resetAt;
-  return null;
+
+  // For available accounts with running clocks, surface the earliest active reset
+  const candidates: number[] = [];
+  if (isWindowRunning(account.sessionWindow, nowMs) && account.sessionWindow.resetAt) {
+    candidates.push(Date.parse(account.sessionWindow.resetAt));
+  }
+  if (isWindowRunning(account.weeklyWindow, nowMs) && account.weeklyWindow.resetAt) {
+    candidates.push(Date.parse(account.weeklyWindow.resetAt));
+  }
+  if (candidates.length === 0) return null;
+  const earliest = Math.min(...candidates);
+  return new Date(earliest).toISOString();
 }
 
 export function getActiveStartedAt(account: Account, nowMs: number): string | null {

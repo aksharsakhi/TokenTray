@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Bell,
   Calendar,
   ChevronLeft,
   Monitor,
@@ -38,17 +39,22 @@ export function App() {
     filter,
     setFilter,
     stats,
+    toasts,
+    dismissToast,
     addAccount,
     updateAccount,
     deleteAccount,
     toggleInUse,
     startSessionCooldown,
     startWeeklyCooldown,
+    resetSessionWindow,
+    resetWeeklyWindow,
     resetNow,
     replaceAllAccounts,
     loadDemoData,
     clearAllAccounts,
     updateSettings,
+    sendTestAlert,
   } = useTokenTray();
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -418,11 +424,14 @@ export function App() {
                 onReplaceAccounts={replaceAllAccounts}
                 onLoadDemo={loadDemoData}
                 onClearAll={clearAllAccounts}
+                onTestAlert={sendTestAlert}
               />
             ) : activePage === "calendar" ? (
               <CalendarPage
                 accounts={accounts}
                 nowMs={nowMs}
+                onResetSessionWindow={resetSessionWindow}
+                onResetWeeklyWindow={resetWeeklyWindow}
                 onResetNow={resetNow}
                 onEditAccount={(acc) => {
                   setEditingAccount(acc);
@@ -538,6 +547,8 @@ export function App() {
                               onToggleInUse={toggleInUse}
                               onStartSessionCooldown={startSessionCooldown}
                               onStartWeeklyCooldown={startWeeklyCooldown}
+                              onResetSessionWindow={resetSessionWindow}
+                              onResetWeeklyWindow={resetWeeklyWindow}
                               onResetNow={resetNow}
                               onEdit={(acc) => {
                                 setEditingAccount(acc);
@@ -583,6 +594,8 @@ export function App() {
                               onToggleInUse={toggleInUse}
                               onStartSessionCooldown={startSessionCooldown}
                               onStartWeeklyCooldown={startWeeklyCooldown}
+                              onResetSessionWindow={resetSessionWindow}
+                              onResetWeeklyWindow={resetWeeklyWindow}
                               onResetNow={resetNow}
                               onEdit={(acc) => {
                                 setEditingAccount(acc);
@@ -612,6 +625,53 @@ export function App() {
           onSave={handleSaveAccount}
           onDelete={deleteAccount}
         />
+      )}
+
+      {/* In-App Alert Toast Banners (mirrors OS notifications cleanly) */}
+      {toasts.length > 0 && (
+        <div
+          aria-live="polite"
+          className="fixed top-[62px] right-4 z-[80] flex flex-col gap-2 pointer-events-none max-w-[340px]"
+        >
+          {toasts.map((toast) => (
+            <div
+              key={toast.id}
+              className="apple-popover no-drag pointer-events-auto rounded-[12px] p-3 flex items-start gap-2.5 border border-[var(--border-strong)]"
+            >
+              <div
+                className="w-7 h-7 rounded-[8px] flex items-center justify-center shrink-0 mt-0.5"
+                style={{
+                  backgroundColor:
+                    toast.tone === "warning"
+                      ? "var(--status-cooling-bg)"
+                      : "var(--status-ready-bg)",
+                  color:
+                    toast.tone === "warning"
+                      ? "var(--status-cooling)"
+                      : "var(--status-ready)",
+                }}
+              >
+                <Bell className="w-3.5 h-3.5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[12.5px] font-semibold text-[var(--text-primary)] leading-tight">
+                  {toast.title}
+                </div>
+                <div className="text-[11.5px] text-[var(--text-secondary)] mt-0.5 leading-snug">
+                  {toast.body}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => dismissToast(toast.id)}
+                aria-label="Dismiss notification"
+                className="w-5 h-5 rounded-[5px] flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer shrink-0"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );

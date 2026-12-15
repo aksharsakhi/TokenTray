@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Bell,
   Download,
@@ -15,7 +15,11 @@ import {
   exportAccountsToFile,
   importAccountsFromFile,
 } from "../utils/storage";
-import { sendResetNotification } from "../utils/tauriBridge";
+import {
+  getNotificationPermissionState,
+  NotificationPermissionState,
+  requestOsNotificationPermission,
+} from "../utils/tauriBridge";
 import { AppleSwitch } from "./AppleSwitch";
 
 interface SettingsPageProps {
@@ -26,6 +30,7 @@ interface SettingsPageProps {
   onReplaceAccounts: (accounts: Account[]) => void;
   onLoadDemo: () => void;
   onClearAll: () => void;
+  onTestAlert: () => Promise<boolean>;
 }
 
 export const SettingsPage: React.FC<SettingsPageProps> = ({
@@ -36,9 +41,15 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   onReplaceAccounts,
   onLoadDemo,
   onClearAll,
+  onTestAlert,
 }) => {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [permState, setPermState] = useState<NotificationPermissionState>("prompt");
+
+  useEffect(() => {
+    void getNotificationPermissionState().then(setPermState);
+  }, []);
 
   const showNotice = (msg: string) => {
     setFeedback(msg);
@@ -71,11 +82,24 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   };
 
   const handleTestNotification = async () => {
-    await sendResetNotification(
-      "TokenTray Test Alert",
-      "Desktop reset notifications are active."
+    const sent = await onTestAlert();
+    const nextPerm = await getNotificationPermissionState();
+    setPermState(nextPerm);
+    showNotice(
+      sent
+        ? "OS & in-app test notification sent."
+        : "In-app alert shown (grant OS notification permission if suppressed)."
     );
-    showNotice("Test notification triggered.");
+  };
+
+  const handleRequestPermission = async () => {
+    const nextPerm = await requestOsNotificationPermission();
+    setPermState(nextPerm);
+    showNotice(
+      nextPerm === "granted"
+        ? "OS notification permission granted."
+        : "Enable TokenTray in System Settings → Notifications."
+    );
   };
 
   const themeOptions: Array<{
@@ -178,10 +202,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         </div>
       </section>
 
-      {/* Notifications */}
-      <section aria-label="Notifications">
+      {/* Universal AI Provider Rules */}
+      <section aria-label="Window tracking behavior">
         <h2 className="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-tertiary)]">
-          Notifications
+          Window Tracking (All AI Providers)
         </h2>
         <div
           className="rounded-[12px] divide-y divide-[var(--border-hairline)]"
@@ -193,10 +217,69 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <div className="flex items-center justify-between gap-4 px-4 py-3">
             <div>
               <div className="text-[13px] font-medium text-[var(--text-primary)]">
-                OS Reset Notifications
+                Auto-Start Rolling &amp; Weekly Clocks on &ldquo;Use&rdquo;
               </div>
               <div className="text-[11.5px] text-[var(--text-tertiary)]">
-                Alert once per reset when a cooled-down account becomes Ready
+                Applies uniformly to every AI provider — clicking Use starts both the session window and the weekly cycle clock, while keeping the weekly clock running even after session resets
+              </div>
+            </div>
+            <AppleSwitch
+              checked={settings.autoStartTimersOnUse}
+              onChange={(checked) =>
+                onUpdateSettings({ autoStartTimersOnUse: checked })
+              }
+              ariaLabel="Toggle auto-start timers on use"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Notifications */}
+      <section aria-label="Notifications">
+        <div className="px-1 pb-1.5 flex items-center justify-between">
+          <h2 className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-tertiary)]">
+            Notifications &amp; Sound
+          </h2>
+          <span
+            className="text-[10.5px] font-medium px-2 py-[1px] rounded-full"
+            style={{
+              backgroundColor:
+                permState === "granted"
+                  ? "var(--status-ready-bg)"
+                  : permState === "denied"
+                  ? "var(--status-weekly-bg)"
+                  : "var(--status-cooling-bg)",
+              color:
+                permState === "granted"
+                  ? "var(--status-ready)"
+                  : permState === "denied"
+                  ? "var(--status-weekly)"
+                  : "var(--status-cooling)",
+            }}
+          >
+            {permState === "granted"
+              ? "OS Alerts Allowed"
+              : permState === "denied"
+              ? "OS Blocked"
+              : permState === "prompt"
+              ? "Permission Needed"
+              : "In-App Alerts Only"}
+          </span>
+        </div>
+        <div
+          className="rounded-[12px] divide-y divide-[var(--border-hairline)]"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            boxShadow: "var(--shadow-group)",
+          }}
+        >
+          <div className="flex items-center justify-between gap-4 px-4 py-3">
+            <div>
+              <div className="text-[13px] font-medium text-[var(--text-primary)]">
+                Reset Notifications (OS + In-App)
+              </div>
+              <div className="text-[11.5px] text-[var(--text-tertiary)]">
+                Alerts once per reset when a session cooldown or weekly cap reaches 100%
               </div>
             </div>
             <AppleSwitch
@@ -211,20 +294,67 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <div className="flex items-center justify-between gap-4 px-4 py-3">
             <div>
               <div className="text-[13px] font-medium text-[var(--text-primary)]">
+                5-Minute Pre-Reset Warning
+              </div>
+              <div className="text-[11.5px] text-[var(--text-tertiary)]">
+                Get a heads-up alert 5 minutes before a locked account unlocks
+              </div>
+            </div>
+            <AppleSwitch
+              checked={settings.notifyPreReset}
+              onChange={(checked) =>
+                onUpdateSettings({ notifyPreReset: checked })
+              }
+              ariaLabel="Toggle 5 minute pre-reset warning"
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-4 px-4 py-3">
+            <div>
+              <div className="text-[13px] font-medium text-[var(--text-primary)]">
+                Completion Chime Sound
+              </div>
+              <div className="text-[11.5px] text-[var(--text-tertiary)]">
+                Play a subtle acoustic chime alongside reset banners
+              </div>
+            </div>
+            <AppleSwitch
+              checked={settings.notificationSound}
+              onChange={(checked) =>
+                onUpdateSettings({ notificationSound: checked })
+              }
+              ariaLabel="Toggle completion chime sound"
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-4 px-4 py-3">
+            <div>
+              <div className="text-[13px] font-medium text-[var(--text-primary)]">
                 Test Desktop Notification
               </div>
               <div className="text-[11.5px] text-[var(--text-tertiary)]">
-                Verify OS notification permissions are active
+                Verify OS notification banner, in-app toast, and audio chime
               </div>
             </div>
-            <button
-              type="button"
-              onClick={handleTestNotification}
-              className="apple-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[12px] font-medium border border-[var(--border-strong)] bg-[var(--bg-surface-secondary)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
-            >
-              <Bell className="w-3.5 h-3.5" />
-              Send Test Alert
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              {permState === "prompt" && (
+                <button
+                  type="button"
+                  onClick={handleRequestPermission}
+                  className="apple-press px-3 py-1.5 rounded-[8px] text-[12px] font-medium border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  Allow OS Alerts
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleTestNotification}
+                className="apple-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[12px] font-medium border border-[var(--border-strong)] bg-[var(--bg-surface-secondary)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
+              >
+                <Bell className="w-3.5 h-3.5" />
+                Send Test Alert
+              </button>
+            </div>
           </div>
         </div>
       </section>

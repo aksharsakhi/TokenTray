@@ -146,11 +146,19 @@
   // =========================================================================
   // 3. Time & Status Engine (mirrors src/utils/time.ts)
   // =========================================================================
+  function isWindowRunning(win, nowMs) {
+    return !!(win && win.enabled && win.resetAt && Date.parse(win.resetAt) > nowMs);
+  }
+
+  function isWindowExhausted(win, nowMs) {
+    return isWindowRunning(win, nowMs) && win.exhausted !== false;
+  }
+
   function deriveAccountStatus(account, nowMs) {
-    if (account.weeklyWindow.enabled && account.weeklyWindow.resetAt && Date.parse(account.weeklyWindow.resetAt) > nowMs) {
+    if (isWindowExhausted(account.weeklyWindow, nowMs)) {
       return "weekly_cap";
     }
-    if (account.sessionWindow.enabled && account.sessionWindow.resetAt && Date.parse(account.sessionWindow.resetAt) > nowMs) {
+    if (isWindowExhausted(account.sessionWindow, nowMs)) {
       return "cooling_down";
     }
     if (account.inUse) {
@@ -163,7 +171,11 @@
     var st = deriveAccountStatus(account, nowMs);
     if (st === "weekly_cap") return account.weeklyWindow.resetAt;
     if (st === "cooling_down") return account.sessionWindow.resetAt;
-    return null;
+    var candidates = [];
+    if (isWindowRunning(account.sessionWindow, nowMs)) candidates.push(Date.parse(account.sessionWindow.resetAt));
+    if (isWindowRunning(account.weeklyWindow, nowMs)) candidates.push(Date.parse(account.weeklyWindow.resetAt));
+    if (candidates.length === 0) return null;
+    return new Date(Math.min.apply(null, candidates)).toISOString();
   }
 
   var STATUS_RANK = { in_use: 0, ready: 1, cooling_down: 2, weekly_cap: 3 };
@@ -994,27 +1006,40 @@
       metaBits.push('<span aria-hidden="true">·</span><span class="meta-note">' + escapeHtml(account.creditsNote) + "</span>");
     }
 
-    var sessionActive = account.sessionWindow.enabled && account.sessionWindow.resetAt && Date.parse(account.sessionWindow.resetAt) > nowMs;
-    var weeklyActive = account.weeklyWindow.enabled && account.weeklyWindow.resetAt && Date.parse(account.weeklyWindow.resetAt) > nowMs;
-    var hasAnyCooldown = sessionActive || weeklyActive;
+    var sessionRunning = isWindowRunning(account.sessionWindow, nowMs);
+    var sessionExhausted = isWindowExhausted(account.sessionWindow, nowMs);
+    var weeklyRunning = isWindowRunning(account.weeklyWindow, nowMs);
+    var weeklyExhausted = isWindowExhausted(account.weeklyWindow, nowMs);
+    var isLockedOut = sessionExhausted || weeklyExhausted;
+
+    var resetIconSvg = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>';
 
     var dualChips = [];
     if (account.sessionWindow.enabled) {
       var sLabel = formatWindowDurationBadge(account.sessionWindow.durationMinutes);
-      if (sessionActive) {
+      if (sessionRunning) {
         var sRem = Math.max(0, Date.parse(account.sessionWindow.resetAt) - nowMs);
         var sPct = computeProgressPercent(account.sessionWindow.startedAt, account.sessionWindow.resetAt, account.sessionWindow.durationMinutes, nowMs);
+        var sBg = sessionExhausted ? "var(--status-cooling-bg)" : "var(--status-in-use-bg)";
+        var sCol = sessionExhausted ? "var(--status-cooling)" : "var(--status-in-use)";
+        var sDot = sessionExhausted ? "var(--status-cooling-dot)" : "var(--status-in-use-dot)";
         dualChips.push(
-          '<div class="limit-chip" style="background:var(--status-cooling-bg)">' +
-          '  <div class="limit-chip-top"><span class="limit-chip-label">' + escapeHtml(sLabel) + ' Limit</span><span class="limit-chip-val" data-countdown-id="' + escapeHtml(account.id) + '" style="color:var(--status-cooling)">' + formatCountdown(sRem) + "</span></div>" +
+          '<div class="limit-chip" style="background:' + sBg + '">' +
+          '  <div class="limit-chip-top">' +
+          '    <span class="limit-chip-label">' + escapeHtml(sLabel) + " Limit · " + (sessionExhausted ? "Cooldown" : "Running") + "</span>" +
+          '    <span style="display:inline-flex;align-items:center;gap:5px">' +
+          '      <span class="limit-chip-val" data-countdown-id="' + escapeHtml(account.id) + '" style="color:' + sCol + '">' + formatCountdown(sRem) + "</span>" +
+          '      <button type="button" class="mini-btn borderless tactile" style="height:18px;padding:0 3px" data-action="reset-session" data-id="' + escapeHtml(account.id) + '" title="Reset session timer" aria-label="Reset session limit">' + resetIconSvg + "</button>" +
+          "    </span>" +
+          "  </div>" +
           '  <div class="limit-chip-clock" data-clock-id="' + escapeHtml(account.id) + '">' + escapeHtml(formatResetClockTime(account.sessionWindow.resetAt, nowMs)) + "</div>" +
-          '  <div class="progress-track"><div class="progress-fill" data-progress-id="' + escapeHtml(account.id) + '" style="transform:scaleX(' + (sPct / 100).toFixed(4) + ');background-color:var(--status-cooling-dot)"></div></div>' +
+          '  <div class="progress-track"><div class="progress-fill" data-progress-id="' + escapeHtml(account.id) + '" style="transform:scaleX(' + (sPct / 100).toFixed(4) + ");background-color:" + sDot + '"></div></div>' +
           "</div>"
         );
       } else {
         dualChips.push(
           '<div class="limit-chip">' +
-          '  <div class="limit-chip-top"><span class="limit-chip-label">' + escapeHtml(sLabel) + ' Limit</span><span class="limit-chip-val" style="color:var(--status-ready)">Ready</span></div>' +
+          '  <div class="limit-chip-top"><span class="limit-chip-label">' + escapeHtml(sLabel) + ' Limit</span><span class="limit-chip-val" style="color:var(--status-ready)">Full · Ready</span></div>' +
           "</div>"
         );
       }
@@ -1023,30 +1048,39 @@
     if (account.weeklyWindow.enabled) {
       var wMins = getWeeklyDurationMinutes(account);
       var wBadge = formatWindowDurationBadge(wMins);
-      if (weeklyActive) {
+      if (weeklyRunning) {
         var wRem = Math.max(0, Date.parse(account.weeklyWindow.resetAt) - nowMs);
         var wPct = computeProgressPercent(account.weeklyWindow.startedAt, account.weeklyWindow.resetAt, wMins, nowMs);
+        var wBg = weeklyExhausted ? "var(--status-weekly-bg)" : "var(--bg-surface-secondary)";
+        var wCol = weeklyExhausted ? "var(--status-weekly)" : "var(--text-primary)";
+        var wDot = weeklyExhausted ? "var(--status-weekly-dot)" : "var(--status-ready-dot)";
         dualChips.push(
-          '<div class="limit-chip" style="background:var(--status-weekly-bg)">' +
-          '  <div class="limit-chip-top"><span class="limit-chip-label">' + escapeHtml(wBadge) + ' Weekly</span><span class="limit-chip-val" data-weekly-countdown-id="' + escapeHtml(account.id) + '" style="color:var(--status-weekly)">' + formatCompactDuration(wRem) + "</span></div>" +
+          '<div class="limit-chip" style="background:' + wBg + '">' +
+          '  <div class="limit-chip-top">' +
+          '    <span class="limit-chip-label">' + escapeHtml(wBadge) + " Weekly · " + (weeklyExhausted ? "Cap Hit" : "Cycle On") + "</span>" +
+          '    <span style="display:inline-flex;align-items:center;gap:5px">' +
+          '      <span class="limit-chip-val" data-weekly-countdown-id="' + escapeHtml(account.id) + '" style="color:' + wCol + '">' + formatCompactDuration(wRem) + "</span>" +
+          '      <button type="button" class="mini-btn borderless tactile" style="height:18px;padding:0 3px" data-action="reset-weekly" data-id="' + escapeHtml(account.id) + '" title="Reset weekly cycle" aria-label="Reset weekly limit">' + resetIconSvg + "</button>" +
+          "    </span>" +
+          "  </div>" +
           '  <div class="limit-chip-clock" data-weekly-clock-id="' + escapeHtml(account.id) + '">' + escapeHtml(formatResetClockTime(account.weeklyWindow.resetAt, nowMs)) + "</div>" +
-          '  <div class="progress-track"><div class="progress-fill" data-weekly-progress-id="' + escapeHtml(account.id) + '" style="transform:scaleX(' + (wPct / 100).toFixed(4) + ');background-color:var(--status-weekly-dot)"></div></div>' +
+          '  <div class="progress-track"><div class="progress-fill" data-weekly-progress-id="' + escapeHtml(account.id) + '" style="transform:scaleX(' + (wPct / 100).toFixed(4) + ");background-color:" + wDot + '"></div></div>' +
           "</div>"
         );
       } else {
         dualChips.push(
           '<div class="limit-chip">' +
-          '  <div class="limit-chip-top"><span class="limit-chip-label">' + escapeHtml(wBadge) + ' Weekly</span><span class="limit-chip-val" style="color:var(--status-ready)">Ready</span></div>' +
+          '  <div class="limit-chip-top"><span class="limit-chip-label">' + escapeHtml(wBadge) + ' Weekly</span><span class="limit-chip-val" style="color:var(--status-ready)">100% Full</span></div>' +
           "</div>"
         );
       }
     }
 
     var actionBtnsHtml = '<div class="row-actions">';
-    if (hasAnyCooldown) {
+    if (isLockedOut) {
       actionBtnsHtml +=
         '  <button type="button" class="mini-btn borderless tactile" data-action="reset-now" data-id="' + escapeHtml(account.id) + '">' +
-        '    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>' +
+        resetIconSvg +
         "    <span>Reset Now</span>" +
         "  </button>";
     } else {
@@ -1331,7 +1365,7 @@
         '  <div class="inset-list" role="list">' +
         avail
           .map(function (acc, idx) {
-            var placement = idx < 2 && avail.length > 2 ? "bottom" : "top";
+            var placement = idx < 2 ? "bottom" : "top";
             return renderAccountRowHtml(acc, nowMs, placement);
           })
           .join("") +
@@ -2003,7 +2037,21 @@
       }
 
       if (action === "toggle-use") {
+        var nowUse = Date.now();
+        var nowUseIso = new Date(nowUse).toISOString();
         acc.inUse = !acc.inUse;
+        if (acc.inUse) {
+          if (acc.sessionWindow.enabled && !isWindowRunning(acc.sessionWindow, nowUse)) {
+            acc.sessionWindow.startedAt = nowUseIso;
+            acc.sessionWindow.resetAt = new Date(nowUse + acc.sessionWindow.durationMinutes * 60000).toISOString();
+            acc.sessionWindow.exhausted = false;
+          }
+          if (acc.weeklyWindow.enabled && !isWindowRunning(acc.weeklyWindow, nowUse)) {
+            acc.weeklyWindow.startedAt = nowUseIso;
+            acc.weeklyWindow.resetAt = new Date(nowUse + getWeeklyDurationMinutes(acc) * 60000).toISOString();
+            acc.weeklyWindow.exhausted = false;
+          }
+        }
         state.openPopoverId = null;
         renderStageFull();
         return;
@@ -2017,11 +2065,36 @@
         return;
       }
 
-      if (action === "reset-now") {
+      if (action === "reset-session") {
         acc.sessionWindow.startedAt = null;
         acc.sessionWindow.resetAt = null;
+        acc.sessionWindow.exhausted = false;
+        renderStageFull();
+        return;
+      }
+
+      if (action === "reset-weekly") {
         acc.weeklyWindow.startedAt = null;
         acc.weeklyWindow.resetAt = null;
+        acc.weeklyWindow.exhausted = false;
+        renderStageFull();
+        return;
+      }
+
+      if (action === "reset-now") {
+        var nowR = Date.now();
+        var sEx = isWindowExhausted(acc.sessionWindow, nowR);
+        var wEx = isWindowExhausted(acc.weeklyWindow, nowR);
+        if (sEx || (!sEx && !wEx)) {
+          acc.sessionWindow.startedAt = null;
+          acc.sessionWindow.resetAt = null;
+          acc.sessionWindow.exhausted = false;
+        }
+        if (wEx || (!sEx && !wEx)) {
+          acc.weeklyWindow.startedAt = null;
+          acc.weeklyWindow.resetAt = null;
+          acc.weeklyWindow.exhausted = false;
+        }
         renderStageFull();
         return;
       }
@@ -2032,10 +2105,17 @@
         if (acc.sessionWindow.enabled) {
           acc.sessionWindow.startedAt = now.toISOString();
           acc.sessionWindow.resetAt = new Date(now.getTime() + acc.sessionWindow.durationMinutes * 60000).toISOString();
+          acc.sessionWindow.exhausted = true;
+          if (acc.weeklyWindow.enabled && !isWindowRunning(acc.weeklyWindow, now.getTime())) {
+            acc.weeklyWindow.startedAt = now.toISOString();
+            acc.weeklyWindow.resetAt = new Date(now.getTime() + getWeeklyDurationMinutes(acc) * 60000).toISOString();
+            acc.weeklyWindow.exhausted = false;
+          }
         } else {
           acc.weeklyWindow.enabled = true;
           acc.weeklyWindow.startedAt = now.toISOString();
           acc.weeklyWindow.resetAt = new Date(now.getTime() + getWeeklyDurationMinutes(acc) * 60000).toISOString();
+          acc.weeklyWindow.exhausted = true;
         }
         state.openPopoverId = null;
         renderStageFull();
@@ -2049,6 +2129,7 @@
         acc.weeklyWindow.enabled = true;
         acc.weeklyWindow.startedAt = nowW.toISOString();
         acc.weeklyWindow.resetAt = new Date(nowW.getTime() + wMinsHit * 60000).toISOString();
+        acc.weeklyWindow.exhausted = true;
         state.openPopoverId = null;
         renderStageFull();
       }
@@ -2095,10 +2176,12 @@
       if (acc.sessionWindow.enabled) {
         acc.sessionWindow.startedAt = now.toISOString();
         acc.sessionWindow.resetAt = parsed.date.toISOString();
+        acc.sessionWindow.exhausted = true;
       } else {
         acc.weeklyWindow.enabled = true;
         acc.weeklyWindow.startedAt = now.toISOString();
         acc.weeklyWindow.resetAt = parsed.date.toISOString();
+        acc.weeklyWindow.exhausted = true;
       }
       state.openPopoverId = null;
       state.popoverDraft = "";

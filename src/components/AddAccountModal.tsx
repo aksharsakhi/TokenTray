@@ -97,11 +97,21 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
   const [sessionStartedAt, setSessionStartedAt] = useState<string | null>(
     editingAccount?.sessionWindow.startedAt ?? null
   );
+  const [sessionExhausted, setSessionExhausted] = useState<boolean>(
+    editingAccount?.sessionWindow.resetAt
+      ? editingAccount.sessionWindow.exhausted !== false
+      : false
+  );
   const [weeklyResetAt, setWeeklyResetAt] = useState<string | null>(
     editingAccount?.weeklyWindow.resetAt ?? null
   );
   const [weeklyStartedAt, setWeeklyStartedAt] = useState<string | null>(
     editingAccount?.weeklyWindow.startedAt ?? null
+  );
+  const [weeklyExhausted, setWeeklyExhausted] = useState<boolean>(
+    editingAccount?.weeklyWindow.resetAt
+      ? editingAccount.weeklyWindow.exhausted !== false
+      : false
   );
   const [timerOverrideText, setTimerOverrideText] = useState<string>("");
   const [overrideTarget, setOverrideTarget] = useState<"session" | "weekly">(
@@ -185,10 +195,12 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
     if (overrideTarget === "session" && sessionEnabled) {
       setSessionStartedAt(nowIso);
       setSessionResetAt(targetIso);
+      setSessionExhausted(true);
     } else {
       setWeeklyEnabled(true);
       setWeeklyStartedAt(nowIso);
       setWeeklyResetAt(targetIso);
+      setWeeklyExhausted(true);
     }
     setTimerOverrideText("");
   };
@@ -196,8 +208,10 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
   const handleClearActiveTimers = () => {
     setSessionStartedAt(null);
     setSessionResetAt(null);
+    setSessionExhausted(false);
     setWeeklyStartedAt(null);
     setWeeklyResetAt(null);
+    setWeeklyExhausted(false);
     setTimerOverrideText("");
   };
 
@@ -218,6 +232,7 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
           durationMinutes: totalSessionMinutes,
           startedAt: sessionStartedAt,
           resetAt: sessionResetAt,
+          exhausted: sessionResetAt ? sessionExhausted : false,
         },
         weeklyWindow: {
           enabled: weeklyEnabled,
@@ -225,6 +240,7 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
           durationDays: Math.max(1, Math.round(totalWeeklyMinutes / 1440)),
           startedAt: weeklyStartedAt,
           resetAt: weeklyResetAt,
+          exhausted: weeklyResetAt ? weeklyExhausted : false,
         },
         notifyOnReset,
         inUse,

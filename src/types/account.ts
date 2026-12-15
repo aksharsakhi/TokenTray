@@ -19,6 +19,8 @@ export interface SessionWindow {
   durationMinutes: number;
   startedAt?: string | null;
   resetAt: string | null;
+  /** true = limit exhausted (Cooling Down); false/unset with resetAt = running window while usable */
+  exhausted?: boolean;
 }
 
 export interface WeeklyWindow {
@@ -29,6 +31,8 @@ export interface WeeklyWindow {
   durationDays?: number;
   startedAt?: string | null;
   resetAt: string | null;
+  /** true = weekly/long cap exhausted (Locked Out); false = cycle clock running while usable */
+  exhausted?: boolean;
 }
 
 export interface Account {
@@ -47,6 +51,9 @@ export interface Account {
 export interface AppSettings {
   theme: ThemePreference;
   notificationsEnabled: boolean;
+  notifyPreReset: boolean;
+  notificationSound: boolean;
+  autoStartTimersOnUse: boolean;
   launchAtStartup: boolean;
 }
 

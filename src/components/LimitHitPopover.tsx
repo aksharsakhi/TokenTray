@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CalendarClock, Clock, ShieldAlert, X } from "lucide-react";
 import { Account } from "../types/account";
 import {
@@ -12,6 +13,7 @@ import {
 
 interface LimitHitPopoverProps {
   account: Account;
+  anchorEl?: HTMLElement | null;
   placement?: "top" | "bottom";
   onClose: () => void;
   onStartSessionCooldown: (resetAt: Date) => void;
@@ -20,6 +22,7 @@ interface LimitHitPopoverProps {
 
 export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
   account,
+  anchorEl,
   placement = "bottom",
   onClose,
   onStartSessionCooldown,
@@ -54,15 +57,52 @@ export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
   );
   const [showWeeklyPicker, setShowWeeklyPicker] = useState(false);
 
+  const [coords, setCoords] = useState<{
+    top: number;
+    right: number;
+    origin: string;
+  } | null>(null);
+
+  // Measure button & viewport so the popover NEVER clips under toolbars or screen edges
+  useLayoutEffect(() => {
+    if (!anchorEl || typeof window === "undefined") return;
+
+    const updatePosition = () => {
+      const rect = anchorEl.getBoundingClientRect();
+      const popHeight = popoverRef.current?.offsetHeight || 310;
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const spaceAbove = rect.top;
+
+      const openBelow = spaceBelow >= popHeight + 12 || spaceBelow >= spaceAbove;
+      const top = openBelow
+        ? Math.min(rect.bottom + 8, Math.max(8, window.innerHeight - popHeight - 8))
+        : Math.max(8, rect.top - popHeight - 8);
+      const right = Math.max(8, Math.min(window.innerWidth - 316, window.innerWidth - rect.right));
+
+      setCoords({
+        top,
+        right,
+        origin: openBelow ? "top right" : "bottom right",
+      });
+    };
+
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [anchorEl, targetKind, useDateTimePicker, showWeeklyPicker]);
+
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     const handleClickOutside = (e: MouseEvent) => {
-      if (
-        popoverRef.current &&
-        !popoverRef.current.contains(e.target as Node)
-      ) {
+      const target = e.target as Node;
+      if (anchorEl && anchorEl.contains(target)) return;
+      if (popoverRef.current && !popoverRef.current.contains(target)) {
         onClose();
       }
     };
@@ -72,7 +112,7 @@ export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
       document.removeEventListener("keydown", handleKey);
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [onClose]);
+  }, [onClose, anchorEl]);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -143,17 +183,32 @@ export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
     }
   };
 
-  const positionClass =
+  const fallbackPositionClass =
     placement === "bottom"
       ? "top-full mt-2 origin-top-right"
       : "bottom-full mb-2 origin-bottom-right";
 
-  return (
+  const usePortal = !!anchorEl && typeof document !== "undefined";
+
+  const popoverBody = (
     <div
       ref={popoverRef}
       role="dialog"
       aria-label={`Set limit cooldown for ${account.label}`}
-      className={`apple-popover no-drag absolute right-0 ${positionClass} w-[308px] rounded-[12px] p-3 z-30`}
+      className={`apple-popover no-drag w-[308px] rounded-[12px] p-3 ${
+        usePortal ? "fixed z-[70]" : `absolute right-0 ${fallbackPositionClass} z-30`
+      }`}
+      style={
+        usePortal && coords
+          ? {
+              top: `${coords.top}px`,
+              right: `${coords.right}px`,
+              transformOrigin: coords.origin,
+            }
+          : usePortal
+          ? { top: "64px", right: "24px" }
+          : undefined
+      }
     >
       <div className="flex items-center justify-between mb-2">
         <span className="text-[12px] font-semibold text-[var(--text-primary)]">
@@ -169,7 +224,7 @@ export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
         </button>
       </div>
 
-      {/* Window selector: allows applying days + hours to Weekly / Long as well as Session */}
+      {/* Window selector: Session vs Weekly / Long */}
       <div
         className="grid grid-cols-2 gap-1 p-1 rounded-[8px] mb-2.5"
         style={{ backgroundColor: "var(--bg-segment)" }}
@@ -387,4 +442,6 @@ export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
       )}
     </div>
   );
+
+  return usePortal ? createPortal(popoverBody, document.body) : popoverBody;
 };

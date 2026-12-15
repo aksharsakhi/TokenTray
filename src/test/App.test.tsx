@@ -110,4 +110,59 @@ describe("TokenTray App integration", () => {
       await screen.findByText(/Track your AI limits in one quiet place/i)
     ).toBeInTheDocument();
   });
+
+  it("starts both session & weekly clocks on Use and resets each independently", async () => {
+    render(<App />);
+
+    // Add a fresh Gemini account with 5h session & 6d 18h weekly window
+    fireEvent.click(await screen.findByRole("button", { name: /Add First Account/i }));
+    const dialog = await screen.findByRole("dialog", { name: /Add AI Account/i });
+    const labelInput = within(dialog).getByLabelText(/Account Label or Email/i);
+    fireEvent.change(labelInput, { target: { value: "gemini.fresh@gmail.com" } });
+    fireEvent.change(within(dialog).getByLabelText(/Weekly cap days/i), {
+      target: { value: "6" },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/Weekly cap hours/i), {
+      target: { value: "18" },
+    });
+    fireEvent.submit(labelInput.closest("form")!);
+
+    const row = await screen.findByRole("listitem", {
+      name: /gemini\.fresh@gmail\.com/i,
+    });
+    expect(within(row).getByText(/Full · Ready/i)).toBeInTheDocument();
+    expect(within(row).getByText(/100% Full/i)).toBeInTheDocument();
+
+    // 1. Clicking Use starts BOTH 5h rolling and 6d 18h weekly clocks while staying In Use
+    fireEvent.click(within(row).getByRole("button", { name: /^Use$/i }));
+    expect(within(row).getByText(/^Running$/i)).toBeInTheDocument();
+    expect(within(row).getByText(/^Cycle On$/i)).toBeInTheDocument();
+    expect(within(row).getByRole("button", { name: /^In Use$/i })).toBeInTheDocument();
+
+    // 2. Opening Limit Hit renders portal dialog safely in document.body & sets session cooldown
+    fireEvent.click(within(row).getByRole("button", { name: /Limit Hit/i }));
+    const pop = await screen.findByRole("dialog", {
+      name: /Set limit cooldown for gemini\.fresh@gmail\.com/i,
+    });
+    fireEvent.click(within(pop).getByRole("button", { name: /Start 5h cooldown/i }));
+
+    // Account moved from Available section to Cooldown section -> re-query row
+    const coolingRow = await screen.findByRole("listitem", {
+      name: /gemini\.fresh@gmail\.com/i,
+    });
+    expect(within(coolingRow).getByText(/^Cooldown$/i)).toBeInTheDocument();
+    expect(within(coolingRow).getByText(/^Cycle On$/i)).toBeInTheDocument();
+
+    // 3. Separate Reset switch on Session clears Session ONLY — Weekly keeps running!
+    fireEvent.click(within(coolingRow).getByRole("button", { name: /Reset session limit/i }));
+    const resumedRow = await screen.findByRole("listitem", {
+      name: /gemini\.fresh@gmail\.com/i,
+    });
+    expect(within(resumedRow).getByText(/Full · Ready/i)).toBeInTheDocument();
+    expect(within(resumedRow).getByText(/^Cycle On$/i)).toBeInTheDocument();
+
+    // 4. Separate Reset switch on Weekly resets Weekly back to 100% Full
+    fireEvent.click(within(resumedRow).getByRole("button", { name: /Reset weekly limit/i }));
+    expect(within(resumedRow).getByText(/100% Full/i)).toBeInTheDocument();
+  });
 });

@@ -106,10 +106,18 @@ describe("local storage persistence", () => {
     await saveAppData({
       version: 1,
       accounts: demo,
-      settings: { theme: "light", notificationsEnabled: true, launchAtStartup: false },
+      settings: {
+        theme: "light",
+        notificationsEnabled: true,
+        notifyPreReset: true,
+        notificationSound: true,
+        autoStartTimersOnUse: true,
+        launchAtStartup: false,
+      },
     });
     const loaded = await loadAppData();
     expect(loaded.accounts).toHaveLength(9);
     expect(loaded.settings.theme).toBe("light");
+    expect(loaded.settings.autoStartTimersOnUse).toBe(true);
   });
 });

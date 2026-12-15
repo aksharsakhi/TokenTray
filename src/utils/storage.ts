@@ -57,6 +57,10 @@ function sanitizeAccount(raw: Partial<Account>): Account | null {
           : 300,
       startedAt: raw.sessionWindow?.startedAt ?? null,
       resetAt: raw.sessionWindow?.resetAt ?? null,
+      exhausted:
+        raw.sessionWindow?.resetAt
+          ? raw.sessionWindow.exhausted ?? true
+          : false,
     },
     weeklyWindow: {
       enabled: raw.weeklyWindow?.enabled ?? false,
@@ -64,6 +68,10 @@ function sanitizeAccount(raw: Partial<Account>): Account | null {
       durationDays: Math.max(1, Math.round(weeklyDurationMinutes / 1440)),
       startedAt: raw.weeklyWindow?.startedAt ?? null,
       resetAt: raw.weeklyWindow?.resetAt ?? null,
+      exhausted:
+        raw.weeklyWindow?.resetAt
+          ? raw.weeklyWindow.exhausted ?? true
+          : false,
     },
     creditsNote: typeof raw.creditsNote === "string" ? raw.creditsNote : "",
     notifyOnReset: raw.notifyOnReset ?? true,
@@ -94,6 +102,18 @@ export function normalizeLoadedData(raw: unknown): TokenTrayData {
       typeof rawSettings.notificationsEnabled === "boolean"
         ? rawSettings.notificationsEnabled
         : DEFAULT_SETTINGS.notificationsEnabled,
+    notifyPreReset:
+      typeof rawSettings.notifyPreReset === "boolean"
+        ? rawSettings.notifyPreReset
+        : DEFAULT_SETTINGS.notifyPreReset,
+    notificationSound:
+      typeof rawSettings.notificationSound === "boolean"
+        ? rawSettings.notificationSound
+        : DEFAULT_SETTINGS.notificationSound,
+    autoStartTimersOnUse:
+      typeof rawSettings.autoStartTimersOnUse === "boolean"
+        ? rawSettings.autoStartTimersOnUse
+        : DEFAULT_SETTINGS.autoStartTimersOnUse,
     launchAtStartup:
       typeof rawSettings.launchAtStartup === "boolean"
         ? rawSettings.launchAtStartup
