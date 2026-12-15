@@ -7,7 +7,79 @@
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, monospace;
 
-  /* Default Finish: Midnight Navy */
+  /* Default Finish: Pitch Black (#000000 OLED) */
+  --bg-page: #000000;
+  --bg-stage: #040406;
+  --bg-stage-grid: rgba(255, 255, 255, 0.035);
+  --bg-surface: #0b0b0e;
+  --bg-surface-elevated: #111116;
+  --bg-surface-secondary: #141419;
+  --bg-surface-hover: rgba(255, 255, 255, 0.045);
+  --bg-nav: rgba(0, 0, 0, 0.82);
+  --bg-menubar: rgba(6, 6, 8, 0.92);
+  --bg-sidebar: rgba(7, 7, 10, 0.9);
+  --bg-sidebar-hover: rgba(255, 255, 255, 0.06);
+  --bg-sidebar-active: rgba(10, 132, 255, 0.18);
+  --bg-toolbar: rgba(6, 6, 8, 0.88);
+  --bg-popover: rgba(15, 15, 19, 0.98);
+  --bg-menu-dropdown: rgba(12, 12, 16, 0.96);
+  --bg-input: #050507;
+  --bg-segment: rgba(255, 255, 255, 0.08);
+  --bg-segment-active: #1c1c22;
+  --bg-code: #060609;
+  --bg-kbd: rgba(255, 255, 255, 0.09);
+
+  --border-hairline: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.17);
+  --border-glass: rgba(255, 255, 255, 0.11);
+
+  --text-primary: #fafafa;
+  --text-secondary: #a1a1aa;
+  --text-tertiary: #71717a;
+
+  --accent: #0a84ff;
+  --accent-btn: #0a84ff;
+  --accent-btn-hover: #0070e0;
+  --accent-hover: #3b9cff;
+  --accent-tint: rgba(10, 132, 255, 0.18);
+
+  --aura-primary: rgba(10, 132, 255, 0.13);
+  --aura-secondary: rgba(48, 209, 88, 0.07);
+  --hero-text-gradient: linear-gradient(135deg, #ffffff 0%, #a1a1aa 58%, #3b9cff 100%);
+  --emblem-rim: linear-gradient(135deg, rgba(255, 255, 255, 0.24), rgba(10, 132, 255, 0.22));
+
+  --status-ready: #30d158;
+  --status-ready-dot: #30d158;
+  --status-ready-bg: rgba(48, 209, 88, 0.15);
+
+  --status-in-use: #0a84ff;
+  --status-in-use-dot: #0a84ff;
+  --status-in-use-bg: rgba(10, 132, 255, 0.18);
+
+  --status-cooling: #ff9f0a;
+  --status-cooling-dot: #ff9f0a;
+  --status-cooling-bg: rgba(255, 159, 10, 0.15);
+
+  --status-weekly: #ff453a;
+  --status-weekly-dot: #ff453a;
+  --status-weekly-bg: rgba(255, 69, 58, 0.16);
+
+  --syn-key: #7dd3fc;
+  --syn-str: #30d158;
+  --syn-num: #ff9f0a;
+  --syn-bool: #c084fc;
+  --syn-null: #71717a;
+
+  --shadow-card: 0 0 0 1px var(--border-hairline), 0 12px 34px rgba(0, 0, 0, 0.65);
+  --shadow-window: 0 42px 110px rgba(0, 0, 0, 0.88), 0 12px 36px rgba(10, 132, 255, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.12);
+  --shadow-group: 0 0 0 1px var(--border-hairline), 0 4px 16px rgba(0, 0, 0, 0.5);
+  --shadow-popover: 0 22px 54px rgba(0, 0, 0, 0.88), 0 0 0 1px rgba(255, 255, 255, 0.18);
+  --shadow-toast: 0 20px 44px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+/* Finish 2: Midnight Navy */
+html[data-finish="midnight"] {
+  color-scheme: dark;
   --bg-page: #060b18;
   --bg-stage: #0a1226;
   --bg-stage-grid: rgba(147, 197, 253, 0.045);
@@ -28,53 +100,21 @@
   --bg-segment-active: #1d315e;
   --bg-code: #081022;
   --bg-kbd: rgba(147, 197, 253, 0.11);
-
   --border-hairline: rgba(147, 197, 253, 0.13);
   --border-strong: rgba(147, 197, 253, 0.24);
   --border-glass: rgba(147, 197, 253, 0.14);
-
   --text-primary: #eef4ff;
   --text-secondary: #b9c9e8;
   --text-tertiary: #8ca3d1;
-
   --accent: #60a5fa;
   --accent-btn: #2563eb;
   --accent-btn-hover: #1d4ed8;
   --accent-hover: #93c5fd;
   --accent-tint: rgba(59, 130, 246, 0.2);
-
   --aura-primary: rgba(59, 130, 246, 0.24);
   --aura-secondary: rgba(34, 197, 94, 0.12);
   --hero-text-gradient: linear-gradient(135deg, #93c5fd 0%, #60a5fa 48%, #4ade80 100%);
   --emblem-rim: linear-gradient(135deg, rgba(147, 197, 253, 0.4), rgba(74, 222, 128, 0.2));
-
-  --status-ready: #4ade80;
-  --status-ready-dot: #22c55e;
-  --status-ready-bg: rgba(34, 197, 94, 0.16);
-
-  --status-in-use: #60a5fa;
-  --status-in-use-dot: #3b82f6;
-  --status-in-use-bg: rgba(59, 130, 246, 0.2);
-
-  --status-cooling: #fbbf24;
-  --status-cooling-dot: #f59e0b;
-  --status-cooling-bg: rgba(245, 158, 11, 0.17);
-
-  --status-weekly: #f87171;
-  --status-weekly-dot: #ef4444;
-  --status-weekly-bg: rgba(239, 68, 68, 0.18);
-
-  --syn-key: #7dd3fc;
-  --syn-str: #4ade80;
-  --syn-num: #fbbf24;
-  --syn-bool: #c084fc;
-  --syn-null: #8ca3d1;
-
-  --shadow-card: 0 0 0 1px var(--border-hairline), 0 12px 34px rgba(2, 6, 23, 0.42);
-  --shadow-window: 0 42px 110px rgba(2, 6, 23, 0.78), 0 12px 36px rgba(30, 64, 175, 0.2), 0 0 0 1px rgba(147, 197, 253, 0.18);
-  --shadow-group: 0 0 0 1px var(--border-hairline), 0 2px 8px rgba(2, 6, 23, 0.35);
-  --shadow-popover: 0 22px 54px rgba(2, 6, 23, 0.72), 0 0 0 1px rgba(147, 197, 253, 0.22);
-  --shadow-toast: 0 20px 44px rgba(2, 6, 23, 0.65), 0 0 0 1px rgba(147, 197, 253, 0.2);
 }
 
 /* Finish 2: Deep Cobalt */
@@ -651,14 +691,14 @@ input {
   transition: transform 150ms var(--ease-out-snappy), box-shadow 180ms var(--ease-out-snappy);
 }
 
+.finish-dot[data-finish="trueblack"] {
+  background: linear-gradient(145deg, #27272a 0%, #000000 100%);
+}
 .finish-dot[data-finish="midnight"] {
   background: linear-gradient(145deg, #1e3a8a 0%, #09132c 100%);
 }
 .finish-dot[data-finish="cobalt"] {
   background: linear-gradient(145deg, #38bdf8 0%, #0369a1 100%);
-}
-.finish-dot[data-finish="obsidian"] {
-  background: linear-gradient(145deg, #52525b 0%, #18181b 100%);
 }
 .finish-dot[data-finish="arctic"] {
   background: linear-gradient(145deg, #ffffff 0%, #cbd5e1 100%);
@@ -718,6 +758,36 @@ input {
 .stage-shell[data-provider-aura="Custom"] .stage-aura {
   background: radial-gradient(ellipse 68% 58% at 50% 24%, rgba(99, 102, 241, 0.27), transparent 72%),
     radial-gradient(ellipse 50% 44% at 75% 68%, rgba(59, 130, 246, 0.16), transparent 70%);
+}
+
+.stage-shell[data-provider-aura="Cursor"] .stage-aura {
+  background: radial-gradient(ellipse 68% 58% at 50% 24%, rgba(161, 161, 170, 0.22), transparent 72%),
+    radial-gradient(ellipse 50% 44% at 78% 66%, rgba(10, 132, 255, 0.14), transparent 70%);
+}
+
+.stage-shell[data-provider-aura="Perplexity"] .stage-aura {
+  background: radial-gradient(ellipse 68% 58% at 50% 24%, rgba(31, 184, 205, 0.26), transparent 72%),
+    radial-gradient(ellipse 50% 44% at 76% 66%, rgba(59, 130, 246, 0.14), transparent 70%);
+}
+
+.stage-shell[data-provider-aura="Grok"] .stage-aura {
+  background: radial-gradient(ellipse 68% 58% at 50% 24%, rgba(228, 228, 231, 0.18), transparent 72%),
+    radial-gradient(ellipse 50% 44% at 74% 66%, rgba(10, 132, 255, 0.12), transparent 70%);
+}
+
+.stage-shell[data-provider-aura="GitHub Copilot"] .stage-aura {
+  background: radial-gradient(ellipse 68% 58% at 50% 24%, rgba(167, 139, 250, 0.26), transparent 72%),
+    radial-gradient(ellipse 50% 44% at 76% 66%, rgba(10, 132, 255, 0.15), transparent 70%);
+}
+
+.stage-shell[data-provider-aura="DeepSeek"] .stage-aura {
+  background: radial-gradient(ellipse 68% 58% at 50% 24%, rgba(87, 134, 254, 0.28), transparent 72%),
+    radial-gradient(ellipse 50% 44% at 76% 66%, rgba(56, 189, 248, 0.15), transparent 70%);
+}
+
+.stage-shell[data-provider-aura="Windsurf"] .stage-aura {
+  background: radial-gradient(ellipse 68% 58% at 50% 24%, rgba(9, 182, 162, 0.26), transparent 72%),
+    radial-gradient(ellipse 50% 44% at 76% 66%, rgba(52, 211, 153, 0.15), transparent 70%);
 }
 
 .desktop-stage {
@@ -1302,14 +1372,49 @@ input {
 }
 
 .summary-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  padding-bottom: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding-bottom: 16px;
   font-size: 12px;
   color: var(--text-secondary);
+}
+
+.summary-cell {
+  border-radius: 11px;
+  padding: 10px 13px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+}
+
+.summary-cell-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+}
+
+.summary-cell-val {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.summary-big-num {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 680px) {
+  .summary-bar {
+    grid-template-columns: 1fr;
+  }
 }
 
 .summary-counts {
@@ -1365,12 +1470,20 @@ input {
 .account-row {
   position: relative;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 11px 14px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 13px 16px;
   border-bottom: 1px solid var(--border-hairline);
   transition: background-color 110ms ease;
+}
+
+.row-top-tier {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .account-row:first-child {
@@ -1514,23 +1627,28 @@ input {
   justify-content: flex-end;
 }
 
-/* Dual Limits Chips inside Stage */
+/* Dual Limits Grid inside Two-Tier Card */
 .dual-limits {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+  padding-left: 48px;
+}
+
+@media (max-width: 640px) {
+  .dual-limits {
+    padding-left: 0;
+  }
 }
 
 .limit-chip {
-  min-width: 102px;
-  padding: 4px 8px;
-  border-radius: 7px;
+  padding: 7px 11px;
+  border-radius: 9px;
   border: 1px solid var(--border-hairline);
   background: var(--bg-surface-secondary);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .limit-chip-top {
@@ -2451,6 +2569,24 @@ input {
 }
 .presets-tile[data-provider-aura="Custom"]::before {
   background: radial-gradient(circle, rgba(99, 102, 241, 0.78), rgba(59, 130, 246, 0.35));
+}
+.presets-tile[data-provider-aura="Cursor"]::before {
+  background: radial-gradient(circle, rgba(161, 161, 170, 0.55), rgba(10, 132, 255, 0.25));
+}
+.presets-tile[data-provider-aura="Perplexity"]::before {
+  background: radial-gradient(circle, rgba(31, 184, 205, 0.72), rgba(59, 130, 246, 0.3));
+}
+.presets-tile[data-provider-aura="Grok"]::before {
+  background: radial-gradient(circle, rgba(228, 228, 231, 0.45), rgba(10, 132, 255, 0.2));
+}
+.presets-tile[data-provider-aura="GitHub Copilot"]::before {
+  background: radial-gradient(circle, rgba(167, 139, 250, 0.72), rgba(10, 132, 255, 0.3));
+}
+.presets-tile[data-provider-aura="DeepSeek"]::before {
+  background: radial-gradient(circle, rgba(87, 134, 254, 0.75), rgba(56, 189, 248, 0.3));
+}
+.presets-tile[data-provider-aura="Windsurf"]::before {
+  background: radial-gradient(circle, rgba(9, 182, 162, 0.75), rgba(52, 211, 153, 0.3));
 }
 
 .presets-head-row {

@@ -4,8 +4,16 @@ export const PROVIDERS: Provider[] = [
   "Gemini",
   "Claude",
   "ChatGPT / Codex",
+  "Cursor",
+  "Perplexity",
+  "Grok",
+  "GitHub Copilot",
+  "DeepSeek",
+  "Windsurf",
   "Custom",
 ];
+
+const DAY_MINS = 1440;
 
 export const PLAN_PRESETS: PlanPreset[] = [
   // Gemini (Google AI)
@@ -15,7 +23,7 @@ export const PLAN_PRESETS: PlanPreset[] = [
     sessionEnabled: true,
     sessionDurationMinutes: 300,
     weeklyEnabled: true,
-    weeklyDurationDays: 7,
+    weeklyDurationMinutes: 7 * DAY_MINS,
     description: "5h rolling compute window + weekly cap · baseline limit",
   },
   {
@@ -24,7 +32,7 @@ export const PLAN_PRESETS: PlanPreset[] = [
     sessionEnabled: true,
     sessionDurationMinutes: 300,
     weeklyEnabled: true,
-    weeklyDurationDays: 7,
+    weeklyDurationMinutes: 7 * DAY_MINS,
     description: "5h rolling compute window + weekly cap · 2× compute allowance",
   },
   {
@@ -33,7 +41,7 @@ export const PLAN_PRESETS: PlanPreset[] = [
     sessionEnabled: true,
     sessionDurationMinutes: 300,
     weeklyEnabled: true,
-    weeklyDurationDays: 7,
+    weeklyDurationMinutes: 7 * DAY_MINS,
     description: "5h rolling compute window + weekly cap · 4× compute allowance",
   },
   {
@@ -42,16 +50,16 @@ export const PLAN_PRESETS: PlanPreset[] = [
     sessionEnabled: true,
     sessionDurationMinutes: 300,
     weeklyEnabled: true,
-    weeklyDurationDays: 7,
+    weeklyDurationMinutes: 7 * DAY_MINS,
     description: "5h rolling compute window + weekly cap · 5×–20× Pro allowance",
   },
   {
     provider: "Gemini",
     planTier: "AI Studio",
     sessionEnabled: true,
-    sessionDurationMinutes: 1440,
+    sessionDurationMinutes: 24 * 60,
     weeklyEnabled: false,
-    weeklyDurationDays: 7,
+    weeklyDurationMinutes: 7 * DAY_MINS,
     description: "24h daily API free-tier ceiling (resets midnight PT)",
   },
 
@@ -62,7 +70,7 @@ export const PLAN_PRESETS: PlanPreset[] = [
     sessionEnabled: true,
     sessionDurationMinutes: 300,
     weeklyEnabled: false,
-    weeklyDurationDays: 7,
+    weeklyDurationMinutes: 7 * DAY_MINS,
     description: "5h rolling session window shared across web & app",
   },
   {
@@ -71,7 +79,7 @@ export const PLAN_PRESETS: PlanPreset[] = [
     sessionEnabled: true,
     sessionDurationMinutes: 300,
     weeklyEnabled: true,
-    weeklyDurationDays: 7,
+    weeklyDurationMinutes: 7 * DAY_MINS,
     description: "5h rolling session + weekly cap (1× baseline across Claude & Code)",
   },
   {
@@ -80,7 +88,7 @@ export const PLAN_PRESETS: PlanPreset[] = [
     sessionEnabled: true,
     sessionDurationMinutes: 300,
     weeklyEnabled: true,
-    weeklyDurationDays: 7,
+    weeklyDurationMinutes: 7 * DAY_MINS,
     description: "5h rolling session + weekly cap (5× Pro usage pool)",
   },
   {
@@ -89,7 +97,7 @@ export const PLAN_PRESETS: PlanPreset[] = [
     sessionEnabled: false,
     sessionDurationMinutes: 300,
     weeklyEnabled: true,
-    weeklyDurationDays: 7,
+    weeklyDurationMinutes: 7 * DAY_MINS,
     description: "Weekly cap only (10×–20× Pro · removes 5h session lock)",
   },
 
@@ -100,7 +108,7 @@ export const PLAN_PRESETS: PlanPreset[] = [
     sessionEnabled: true,
     sessionDurationMinutes: 300,
     weeklyEnabled: false,
-    weeklyDurationDays: 7,
+    weeklyDurationMinutes: 7 * DAY_MINS,
     description: "5h rolling reasoning & message window",
   },
   {
@@ -109,7 +117,7 @@ export const PLAN_PRESETS: PlanPreset[] = [
     sessionEnabled: true,
     sessionDurationMinutes: 300,
     weeklyEnabled: true,
-    weeklyDurationDays: 7,
+    weeklyDurationMinutes: 7 * DAY_MINS,
     description: "5h rolling Codex/Work window + weekly agentic cap",
   },
   {
@@ -118,7 +126,7 @@ export const PLAN_PRESETS: PlanPreset[] = [
     sessionEnabled: false,
     sessionDurationMinutes: 300,
     weeklyEnabled: true,
-    weeklyDurationDays: 7,
+    weeklyDurationMinutes: 7 * DAY_MINS,
     description: "Weekly/capacity cap only (no 5h Codex window throttle)",
   },
   {
@@ -127,8 +135,155 @@ export const PLAN_PRESETS: PlanPreset[] = [
     sessionEnabled: true,
     sessionDurationMinutes: 180,
     weeklyEnabled: true,
-    weeklyDurationDays: 7,
+    weeklyDurationMinutes: 7 * DAY_MINS,
     description: "3h workspace rolling window + weekly capacity cap",
+  },
+
+  // Cursor
+  {
+    provider: "Cursor",
+    planTier: "Hobby",
+    sessionEnabled: true,
+    sessionDurationMinutes: 24 * 60,
+    weeklyEnabled: true,
+    weeklyDurationMinutes: 30 * DAY_MINS,
+    description: "24h burst guard + 30d monthly free quota cycle",
+  },
+  {
+    provider: "Cursor",
+    planTier: "Pro",
+    sessionEnabled: true,
+    sessionDurationMinutes: 5 * 60,
+    weeklyEnabled: true,
+    weeklyDurationMinutes: 30 * DAY_MINS,
+    description: "5h peak burst soft-throttle + 30d billing cycle reset",
+  },
+  {
+    provider: "Cursor",
+    planTier: "Ultra",
+    sessionEnabled: false,
+    sessionDurationMinutes: 300,
+    weeklyEnabled: true,
+    weeklyDurationMinutes: 30 * DAY_MINS,
+    description: "30d monthly billing cycle pool (20× Pro fast usage)",
+  },
+
+  // Perplexity
+  {
+    provider: "Perplexity",
+    planTier: "Free",
+    sessionEnabled: true,
+    sessionDurationMinutes: 4 * 60,
+    weeklyEnabled: false,
+    weeklyDurationMinutes: 7 * DAY_MINS,
+    description: "4h rolling Pro Search free quota",
+  },
+  {
+    provider: "Perplexity",
+    planTier: "Pro",
+    sessionEnabled: true,
+    sessionDurationMinutes: 24 * 60,
+    weeklyEnabled: true,
+    weeklyDurationMinutes: 7 * DAY_MINS,
+    description: "Rolling weekly Pro Search pool + Deep Research quota",
+  },
+  {
+    provider: "Perplexity",
+    planTier: "Max",
+    sessionEnabled: false,
+    sessionDurationMinutes: 300,
+    weeklyEnabled: true,
+    weeklyDurationMinutes: 30 * DAY_MINS,
+    description: "Monthly Deep Research / Labs & agentic quota cycle",
+  },
+
+  // Grok (xAI)
+  {
+    provider: "Grok",
+    planTier: "Free",
+    sessionEnabled: true,
+    sessionDurationMinutes: 120,
+    weeklyEnabled: false,
+    weeklyDurationMinutes: 7 * DAY_MINS,
+    description: "2h rolling chat & Imagine free window",
+  },
+  {
+    provider: "Grok",
+    planTier: "SuperGrok",
+    sessionEnabled: true,
+    sessionDurationMinutes: 120,
+    weeklyEnabled: true,
+    weeklyDurationMinutes: 7 * DAY_MINS,
+    description: "2h Imagine throttle + shared 7d weekly allowance",
+  },
+  {
+    provider: "Grok",
+    planTier: "Heavy",
+    sessionEnabled: false,
+    sessionDurationMinutes: 120,
+    weeklyEnabled: true,
+    weeklyDurationMinutes: 7 * DAY_MINS,
+    description: "Expanded shared 7d weekly compute pool",
+  },
+
+  // GitHub Copilot
+  {
+    provider: "GitHub Copilot",
+    planTier: "Free",
+    sessionEnabled: true,
+    sessionDurationMinutes: 60,
+    weeklyEnabled: true,
+    weeklyDurationMinutes: 30 * DAY_MINS,
+    description: "Short session cooldown + 30d monthly request limit",
+  },
+  {
+    provider: "GitHub Copilot",
+    planTier: "Pro",
+    sessionEnabled: true,
+    sessionDurationMinutes: 300,
+    weeklyEnabled: true,
+    weeklyDurationMinutes: 30 * DAY_MINS,
+    description: "5h rate guardrail + 30d rolling premium requests",
+  },
+  {
+    provider: "GitHub Copilot",
+    planTier: "Pro+",
+    sessionEnabled: false,
+    sessionDurationMinutes: 300,
+    weeklyEnabled: true,
+    weeklyDurationMinutes: 30 * DAY_MINS,
+    description: "30d rolling premium request allowance (extended tier)",
+  },
+
+  // DeepSeek
+  {
+    provider: "DeepSeek",
+    planTier: "Web Free",
+    sessionEnabled: true,
+    sessionDurationMinutes: 180,
+    weeklyEnabled: false,
+    weeklyDurationMinutes: 7 * DAY_MINS,
+    description: "3h peak-traffic / DeepThink cooldown window",
+  },
+
+  // Windsurf
+  {
+    provider: "Windsurf",
+    planTier: "Free",
+    sessionEnabled: true,
+    sessionDurationMinutes: 24 * 60,
+    weeklyEnabled: true,
+    weeklyDurationMinutes: 30 * DAY_MINS,
+    description: "24h daily burst + 30d monthly prompt credits",
+  },
+  {
+    provider: "Windsurf",
+    planTier: "Pro",
+    sessionEnabled: false,
+    sessionDurationMinutes: 300,
+    weeklyEnabled: true,
+    weeklyDurationMinutes: 30 * DAY_MINS,
+    description: "30d monthly Cascade prompt & flow credit cycle",
   },
 
   // Custom
@@ -137,9 +292,9 @@ export const PLAN_PRESETS: PlanPreset[] = [
     planTier: "Custom",
     sessionEnabled: true,
     sessionDurationMinutes: 300,
-    weeklyEnabled: false,
-    weeklyDurationDays: 7,
-    description: "Set any custom cooling period (hours, minutes, or days)",
+    weeklyEnabled: true,
+    weeklyDurationMinutes: 7 * DAY_MINS,
+    description: "Set any custom session (h/m) & long cap (days/hours)",
   },
 ];
 
@@ -178,6 +333,7 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
       },
       weeklyWindow: {
         enabled: true,
+        durationMinutes: 7 * DAY_MINS,
         durationDays: 7,
         startedAt: null,
         resetAt: null,
@@ -200,6 +356,7 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
       },
       weeklyWindow: {
         enabled: true,
+        durationMinutes: 7 * DAY_MINS,
         durationDays: 7,
         startedAt: null,
         resetAt: null,
@@ -222,9 +379,10 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
       },
       weeklyWindow: {
         enabled: true,
-        durationDays: 7,
-        startedAt: null,
-        resetAt: null,
+        durationMinutes: 2 * DAY_MINS + 14 * 60,
+        durationDays: 3,
+        startedAt: minsAgo(10 * 60),
+        resetAt: minsFromNow(2 * DAY_MINS + 14 * 60),
       },
       creditsNote: "",
       notifyOnReset: true,
@@ -244,6 +402,7 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
       },
       weeklyWindow: {
         enabled: true,
+        durationMinutes: 7 * DAY_MINS,
         durationDays: 7,
         startedAt: null,
         resetAt: null,
@@ -266,6 +425,7 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
       },
       weeklyWindow: {
         enabled: true,
+        durationMinutes: 7 * DAY_MINS,
         durationDays: 7,
         startedAt: null,
         resetAt: null,
@@ -288,6 +448,7 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
       },
       weeklyWindow: {
         enabled: true,
+        durationMinutes: 7 * DAY_MINS,
         durationDays: 7,
         startedAt: null,
         resetAt: null,
@@ -310,9 +471,10 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
       },
       weeklyWindow: {
         enabled: true,
+        durationMinutes: 7 * DAY_MINS,
         durationDays: 7,
-        startedAt: minsAgo(60 * 24 * 4),
-        resetAt: minsFromNow(60 * 24 * 3),
+        startedAt: minsAgo(4 * DAY_MINS + 10 * 60),
+        resetAt: minsFromNow(2 * DAY_MINS + 14 * 60),
       },
       creditsNote: "",
       notifyOnReset: true,
@@ -332,6 +494,7 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
       },
       weeklyWindow: {
         enabled: true,
+        durationMinutes: 7 * DAY_MINS,
         durationDays: 7,
         startedAt: null,
         resetAt: null,
@@ -354,6 +517,7 @@ export function createDemoAccounts(nowMs: number = Date.now()): Account[] {
       },
       weeklyWindow: {
         enabled: true,
+        durationMinutes: 7 * DAY_MINS,
         durationDays: 7,
         startedAt: null,
         resetAt: null,

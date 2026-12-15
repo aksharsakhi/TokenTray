@@ -62,6 +62,37 @@ export function App() {
   >(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const startDraggingRef = useRef<(() => Promise<void>) | null>(null);
+
+  // Preload Tauri window drag API so dragging triggers synchronously on mousedown anywhere
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    let active = true;
+    void import("@tauri-apps/api/window").then(({ getCurrentWindow }) => {
+      if (!active) return;
+      const win = getCurrentWindow();
+      startDraggingRef.current = () => win.startDragging();
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleWindowDragMouseDown = (
+    e: React.MouseEvent<HTMLDivElement>
+  ) => {
+    if (e.button !== 0 || e.detail > 1 || !isTauriRuntime()) return;
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+    if (
+      target.closest(
+        'button, a, input, textarea, select, [role="button"], [role="tab"], [role="switch"], [role="dialog"], .no-drag, .select-text'
+      )
+    ) {
+      return;
+    }
+    void startDraggingRef.current?.();
+  };
 
   const isMacOS =
     typeof navigator !== "undefined" &&
@@ -225,7 +256,10 @@ export function App() {
       : "Appearance: Dark";
 
   return (
-    <div className="h-screen flex overflow-hidden bg-[var(--bg-content)] text-[var(--text-primary)]">
+    <div
+      onMouseDown={handleWindowDragMouseDown}
+      className="h-screen flex overflow-hidden bg-[var(--bg-content)] text-[var(--text-primary)]"
+    >
       {/* Native macOS Split View Sidebar */}
       {sidebarOpen && (
         <Sidebar
@@ -415,9 +449,9 @@ export function App() {
                       Track your AI limits in one quiet place
                     </h2>
                     <p className="text-[12.5px] text-[var(--text-secondary)] mb-5 leading-relaxed">
-                      Add your Gemini, Claude, ChatGPT / Codex, or custom AI
-                      accounts. Timers and profile hints stay 100% local — zero
-                      login, zero passwords.
+                      Add your Gemini, Claude, ChatGPT, Cursor, Perplexity,
+                      Grok, Copilot, or custom AI accounts. Timers and profile
+                      hints stay 100% local — zero login, zero passwords.
                     </p>
                     <div className="flex items-center justify-center gap-2.5 flex-wrap">
                       <button

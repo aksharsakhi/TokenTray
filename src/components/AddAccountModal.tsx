@@ -10,6 +10,8 @@ import {
   deriveAccountStatus,
   formatCompactDuration,
   formatResetClockTime,
+  formatWindowDurationBadge,
+  getWeeklyDurationMinutes,
   parseFlexibleResetInput,
 } from "../utils/time";
 import { AppleSwitch } from "./AppleSwitch";
@@ -31,6 +33,12 @@ const PROFILE_SUGGESTIONS = [
 ];
 
 const QUICK_COOLDOWN_HOURS = [1, 3, 5, 12, 24];
+const QUICK_WEEKLY_DAYS = [1, 3, 7, 14, 30];
+
+const PROVIDER_SHORT_LABELS: Partial<Record<Provider, string>> = {
+  "ChatGPT / Codex": "Codex",
+  "GitHub Copilot": "Copilot",
+};
 
 export const AddAccountModal: React.FC<AddAccountModalProps> = ({
   editingAccount,
@@ -39,6 +47,9 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
   onDelete,
 }) => {
   const initialTotalMins = editingAccount?.sessionWindow.durationMinutes ?? 300;
+  const initialWeeklyTotalMins = editingAccount
+    ? getWeeklyDurationMinutes(editingAccount)
+    : 7 * 1440;
   const initialStatus = editingAccount
     ? deriveAccountStatus(editingAccount, Date.now())
     : "ready";
@@ -66,10 +77,13 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
     String(initialTotalMins % 60)
   );
   const [weeklyEnabled, setWeeklyEnabled] = useState<boolean>(
-    editingAccount?.weeklyWindow.enabled ?? false
+    editingAccount?.weeklyWindow.enabled ?? true
   );
   const [weeklyDays, setWeeklyDays] = useState<string>(
-    String(editingAccount?.weeklyWindow.durationDays ?? 7)
+    String(Math.floor(initialWeeklyTotalMins / 1440))
+  );
+  const [weeklyHours, setWeeklyHours] = useState<string>(
+    String(Math.floor((initialWeeklyTotalMins % 1440) / 60))
   );
   const [notifyOnReset, setNotifyOnReset] = useState<boolean>(
     editingAccount?.notifyOnReset ?? true
@@ -90,6 +104,9 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
     editingAccount?.weeklyWindow.startedAt ?? null
   );
   const [timerOverrideText, setTimerOverrideText] = useState<string>("");
+  const [overrideTarget, setOverrideTarget] = useState<"session" | "weekly">(
+    editingAccount?.sessionWindow.enabled ? "session" : "weekly"
+  );
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
@@ -102,17 +119,18 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
 
   const availablePresets = getPresetsForProvider(provider);
 
-  const applyPresetValues = (
-    nextProvider: Provider,
-    nextTier: string
-  ) => {
+  const applyPresetValues = (nextProvider: Provider, nextTier: string) => {
     const preset = getPreset(nextProvider, nextTier);
     if (preset) {
       setSessionEnabled(preset.sessionEnabled);
       setSessionHours(String(Math.floor(preset.sessionDurationMinutes / 60)));
       setSessionMinutes(String(preset.sessionDurationMinutes % 60));
       setWeeklyEnabled(preset.weeklyEnabled);
-      setWeeklyDays(String(preset.weeklyDurationDays));
+      setWeeklyDays(String(Math.floor(preset.weeklyDurationMinutes / 1440)));
+      setWeeklyHours(
+        String(Math.floor((preset.weeklyDurationMinutes % 1440) / 60))
+      );
+      setOverrideTarget(preset.sessionEnabled ? "session" : "weekly");
     }
   };
 
@@ -137,6 +155,12 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
     return Math.max(1, h * 60 + m);
   }, [sessionHours, sessionMinutes]);
 
+  const totalWeeklyMinutes = useMemo(() => {
+    const d = Math.max(0, Math.min(365, parseInt(weeklyDays || "0", 10) || 0));
+    const h = Math.max(0, Math.min(23, parseInt(weeklyHours || "0", 10) || 0));
+    return Math.max(60, d * 1440 + h * 60);
+  }, [weeklyDays, weeklyHours]);
+
   const parsedTimerOverride = useMemo(
     () => parseFlexibleResetInput(timerOverrideText, Date.now()),
     [timerOverrideText]
@@ -158,7 +182,7 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
     const nowIso = new Date().toISOString();
     const targetIso = parsedTimerOverride.date.toISOString();
     setInUse(false);
-    if (sessionEnabled) {
+    if (overrideTarget === "session" && sessionEnabled) {
       setSessionStartedAt(nowIso);
       setSessionResetAt(targetIso);
     } else {
@@ -182,11 +206,6 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
     const trimmedLabel = label.trim();
     if (!trimmedLabel) return;
 
-    const parsedWeeklyDays = Math.max(
-      1,
-      Math.min(365, parseInt(weeklyDays || "7", 10) || 7)
-    );
-
     onSave(
       {
         provider,
@@ -202,7 +221,8 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
         },
         weeklyWindow: {
           enabled: weeklyEnabled,
-          durationDays: parsedWeeklyDays,
+          durationMinutes: totalWeeklyMinutes,
+          durationDays: Math.max(1, Math.round(totalWeeklyMinutes / 1440)),
           startedAt: weeklyStartedAt,
           resetAt: weeklyResetAt,
         },
@@ -218,7 +238,7 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/35 backdrop-blur-[3px]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-[4px]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -227,7 +247,7 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="account-modal-title"
-        className="apple-sheet w-full max-w-[500px] max-h-[90vh] flex flex-col rounded-[16px] overflow-hidden"
+        className="apple-sheet no-drag w-full max-w-[540px] max-h-[90vh] flex flex-col rounded-[16px] overflow-hidden"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border-hairline)] shrink-0">
@@ -251,21 +271,24 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
           onSubmit={handleSubmit}
           className="p-5 flex flex-col gap-4 overflow-y-auto"
         >
-          {/* 1. Provider Segmented Picker */}
+          {/* 1. Provider Picker (10 Providers) */}
           <div>
             <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1.5">
               Provider
             </label>
             <div
-              className="grid grid-cols-4 gap-1 p-1 rounded-[9px]"
+              className="grid grid-cols-2 sm:grid-cols-5 gap-1 p-1 rounded-[10px]"
               style={{ backgroundColor: "var(--bg-segment)" }}
             >
               {PROVIDERS.map((p) => {
                 const active = provider === p;
+                const shortLabel = PROVIDER_SHORT_LABELS[p] ?? p;
                 return (
                   <button
                     key={p}
                     type="button"
+                    title={p}
+                    aria-label={p}
                     onClick={() => handleProviderChange(p)}
                     className={`apple-press py-1.5 px-1.5 rounded-[7px] text-[11px] font-medium truncate cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                       active
@@ -279,9 +302,7 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
                     }
                   >
                     <ProviderIcon provider={p} size="sm" />
-                    <span className="truncate">
-                      {p === "ChatGPT / Codex" ? "Codex" : p}
-                    </span>
+                    <span className="truncate">{shortLabel}</span>
                   </button>
                 );
               })}
@@ -298,7 +319,7 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
                 type="text"
                 value={planTier}
                 onChange={(e) => setPlanTier(e.target.value)}
-                placeholder="e.g. Cursor Pro, Perplexity Pro, API Tier 2"
+                placeholder="e.g. Poe Subscriber, API Tier 2, Midjourney Pro"
                 className="w-full px-3 py-1.5 rounded-[8px] text-[13px] border border-[var(--border-strong)] bg-[var(--bg-input)] text-[var(--text-primary)] select-text"
               />
             ) : (
@@ -348,7 +369,7 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
               autoFocus
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              placeholder="e.g. akshar.work@gmail.com or Gemini Pro #2"
+              placeholder="e.g. akshar.work@gmail.com or Cursor Pro #1"
               className="w-full px-3 py-2 rounded-[8px] text-[13px] border border-[var(--border-strong)] bg-[var(--bg-input)] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] select-text"
             />
           </div>
@@ -413,7 +434,7 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
                   Session Cooling Period
                 </div>
                 <div className="text-[11px] text-[var(--text-tertiary)]">
-                  Auto-filled from plan · adjust manually anytime
+                  Auto-filled from plan · adjust hours &amp; minutes manually
                 </div>
               </div>
               <AppleSwitch
@@ -484,33 +505,84 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
               </div>
             )}
 
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-hairline)]">
-              <div className="flex items-center gap-2.5">
-                <span className="text-[12px] font-medium text-[var(--text-primary)]">
-                  Weekly / Long Cap
-                </span>
-                {weeklyEnabled && (
+            {/* Weekly / Long Cap with Days + Hours */}
+            <div className="flex flex-col gap-2 pt-2.5 border-t border-[var(--border-hairline)]">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-[12px] font-semibold text-[var(--text-primary)]">
+                    Weekly / Long Cap
+                  </div>
+                  <div className="text-[11px] text-[var(--text-tertiary)]">
+                    {weeklyEnabled
+                      ? `Default cycle: ${formatWindowDurationBadge(totalWeeklyMinutes)}`
+                      : "Enable to track multi-day & hour quota resets"}
+                  </div>
+                </div>
+                <AppleSwitch
+                  checked={weeklyEnabled}
+                  onChange={setWeeklyEnabled}
+                  ariaLabel="Toggle weekly cap tracking"
+                />
+              </div>
+
+              {weeklyEnabled && (
+                <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
                   <div className="flex items-center gap-1">
+                    {QUICK_WEEKLY_DAYS.map((days) => {
+                      const isMatch = totalWeeklyMinutes === days * 1440;
+                      return (
+                        <button
+                          key={days}
+                          type="button"
+                          onClick={() => {
+                            setWeeklyDays(String(days));
+                            setWeeklyHours("0");
+                          }}
+                          className={`px-2 py-0.5 rounded-[6px] text-[11px] font-medium border cursor-pointer ${
+                            isMatch
+                              ? "border-transparent text-white"
+                              : "border-[var(--border-hairline)] text-[var(--text-secondary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)]"
+                          }`}
+                          style={
+                            isMatch
+                              ? { backgroundColor: "var(--accent)" }
+                              : undefined
+                          }
+                        >
+                          {days}d
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
                     <input
                       type="number"
-                      min="1"
+                      min="0"
                       max="365"
                       value={weeklyDays}
                       onChange={(e) => setWeeklyDays(e.target.value)}
-                      aria-label="Weekly cap period in days"
-                      className="w-14 px-2 py-0.5 rounded-[6px] text-[12px] text-right font-mono-tabular border border-[var(--border-strong)] bg-[var(--bg-input)] text-[var(--text-primary)]"
+                      aria-label="Weekly cap days"
+                      className="w-14 px-2 py-1 rounded-[6px] text-[12px] text-right font-mono-tabular border border-[var(--border-strong)] bg-[var(--bg-input)] text-[var(--text-primary)]"
                     />
                     <span className="text-[11px] text-[var(--text-tertiary)]">
-                      days
+                      d
+                    </span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="23"
+                      value={weeklyHours}
+                      onChange={(e) => setWeeklyHours(e.target.value)}
+                      aria-label="Weekly cap hours"
+                      className="w-14 px-2 py-1 rounded-[6px] text-[12px] text-right font-mono-tabular border border-[var(--border-strong)] bg-[var(--bg-input)] text-[var(--text-primary)]"
+                    />
+                    <span className="text-[11px] text-[var(--text-tertiary)]">
+                      h
                     </span>
                   </div>
-                )}
-              </div>
-              <AppleSwitch
-                checked={weeklyEnabled}
-                onChange={setWeeklyEnabled}
-                ariaLabel="Toggle weekly cap tracking"
-              />
+                </div>
+              )}
             </div>
 
             <div className="flex items-center justify-between pt-2 border-t border-[var(--border-hairline)]">
@@ -583,11 +655,24 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
               ) : null}
 
               <div className="flex items-center gap-1.5">
+                {sessionEnabled && (
+                  <select
+                    value={overrideTarget}
+                    onChange={(e) =>
+                      setOverrideTarget(e.target.value as "session" | "weekly")
+                    }
+                    aria-label="Target cooldown window"
+                    className="px-2 py-1.5 rounded-[7px] text-[12px] border border-[var(--border-strong)] bg-[var(--bg-input)] text-[var(--text-primary)]"
+                  >
+                    <option value="session">Session</option>
+                    <option value="weekly">Weekly</option>
+                  </select>
+                )}
                 <input
                   type="text"
                   value={timerOverrideText}
                   onChange={(e) => setTimerOverrideText(e.target.value)}
-                  placeholder="Set or adjust reset: 4:30 PM or 2h 15m"
+                  placeholder="4:30 PM, 2h 15m, or 2d 14h"
                   aria-label="Adjust active cooldown timer"
                   className="flex-1 min-w-0 px-2.5 py-1.5 rounded-[7px] text-[12px] border border-[var(--border-strong)] bg-[var(--bg-input)] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] select-text"
                 />
@@ -605,7 +690,8 @@ export const AddAccountModal: React.FC<AddAccountModalProps> = ({
                   className="text-[11px]"
                   style={{ color: "var(--status-cooling)" }}
                 >
-                  Will reset {formatResetClockTime(parsedTimerOverride.date.toISOString())}
+                  Will reset{" "}
+                  {formatResetClockTime(parsedTimerOverride.date.toISOString())}
                 </div>
               )}
             </div>

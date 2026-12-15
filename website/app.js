@@ -27,6 +27,49 @@
         "</svg>"
       );
     }
+    if (provider === "Cursor") {
+      return (
+        '<svg width="' + size + '" height="' + size + '" viewBox="-1 -1 26 26" fill="none" style="color:var(--text-primary)" aria-hidden="true">' +
+        '<path fill="currentColor" d="M11.503.131 1.891 5.678a.84.84 0 0 0-.42.726v11.188c0 .3.162.575.42.724l9.609 5.55a1 1 0 0 0 .998 0l9.61-5.55a.84.84 0 0 0 .42-.724V6.404a.84.84 0 0 0-.42-.726L12.497.131a1.01 1.01 0 0 0-.996 0M2.657 6.338h18.55c.263 0 .43.287.297.515L12.23 22.918c-.062.107-.229.064-.229-.06V12.335a.59.59 0 0 0-.295-.51l-9.11-5.257c-.109-.063-.064-.23.061-.23"/>' +
+        "</svg>"
+      );
+    }
+    if (provider === "Perplexity") {
+      return (
+        '<svg width="' + size + '" height="' + size + '" viewBox="-1 -1 26 26" fill="none" aria-hidden="true">' +
+        '<path fill="#1FB8CD" d="M22.3977 7.0896h-2.3106V.0676l-7.5094 6.3542V.1577h-1.1554v6.1966L4.4904 0v7.0896H1.6023v10.3976h2.8882V24l6.932-6.3591v6.2005h1.1554v-6.0469l6.9318 6.1807v-6.4879h2.8882V7.0896zm-3.4657-4.531v4.531h-5.355l5.355-4.531zm-13.2862.0676 4.8691 4.4634H5.6458V2.6262zM2.7576 16.332V8.245h7.8476l-6.1149 6.1147v1.9723H2.7576zm2.8882 5.0404v-3.8852h.0001v-2.6488l5.7763-5.7764v7.0111l-5.7764 5.2993zm12.7086.0248-5.7766-5.1509V9.0618l5.7766 5.7766v6.5588zm2.8882-5.0652h-1.733v-1.9723L13.3948 8.245h7.8478v8.087z"/>' +
+        "</svg>"
+      );
+    }
+    if (provider === "Grok") {
+      return (
+        '<svg width="' + size + '" height="' + size + '" viewBox="-1 -1 26 26" fill="none" style="color:var(--text-primary)" aria-hidden="true">' +
+        '<circle cx="12" cy="12" r="8.75" stroke="currentColor" stroke-width="2.1" stroke-dasharray="42 13" stroke-dashoffset="-4" stroke-linecap="round"/>' +
+        '<line x1="4.75" y1="19.25" x2="19.25" y2="4.75" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>' +
+        "</svg>"
+      );
+    }
+    if (provider === "GitHub Copilot") {
+      return (
+        '<svg width="' + size + '" height="' + size + '" viewBox="-1 -1 26 26" fill="none" style="color:var(--text-primary)" aria-hidden="true">' +
+        '<path fill="currentColor" d="M23.922 16.997C23.061 18.492 18.063 22.02 12 22.02 5.937 22.02.939 18.492.078 16.997A.641.641 0 0 1 0 16.741v-2.869a.883.883 0 0 1 .053-.22c.372-.935 1.347-2.292 2.605-2.656.167-.429.414-1.055.644-1.517a10.098 10.098 0 0 1-.052-1.086c0-1.331.282-2.499 1.132-3.368.397-.406.89-.717 1.474-.952C7.255 2.937 9.248 1.98 11.978 1.98c2.731 0 4.767.957 6.166 2.093.584.235 1.077.546 1.474.952.85.869 1.132 2.037 1.132 3.368 0 .368-.014.733-.052 1.086.23.462.477 1.088.644 1.517 1.258.364 2.233 1.721 2.605 2.656a.841.841 0 0 1 .053.22v2.869a.641.641 0 0 1-.078.256Zm-11.75-5.992h-.344a4.359 4.359 0 0 1-.355.508c-.77.947-1.918 1.492-3.508 1.492-1.725 0-2.989-.359-3.782-1.259a2.137 2.137 0 0 1-.085-.104L4 11.746v6.585c1.435.779 4.514 2.179 8 2.179 3.486 0 6.565-1.4 8-2.179v-6.585l-.098-.104s-.033.045-.085.104c-.793.9-2.057 1.259-3.782 1.259-1.59 0-2.738-.545-3.508-1.492a4.359 4.359 0 0 1-.355-.508Zm2.328 3.25c.549 0 1 .451 1 1v2c0 .549-.451 1-1 1-.549 0-1-.451-1-1v-2c0-.549.451-1 1-1Zm-5 0c.549 0 1 .451 1 1v2c0 .549-.451 1-1 1-.549 0-1-.451-1-1v-2c0-.549.451-1 1-1Zm3.313-6.185c.136 1.057.403 1.913.878 2.497.442.544 1.134.938 2.344.938 1.573 0 2.292-.337 2.657-.751.384-.435.558-1.15.558-2.361 0-1.14-.243-1.847-.705-2.319-.477-.488-1.319-.862-2.824-1.025-1.487-.161-2.192.138-2.533.529-.269.307-.437.808-.438 1.578v.021c0 .265.021.562.063.893Zm-1.626 0c.042-.331.063-.628.063-.894v-.02c-.001-.77-.169-1.271-.438-1.578-.341-.391-1.046-.69-2.533-.529-1.505.163-2.347.537-2.824 1.025-.462.472-.705 1.179-.705 2.319 0 1.211.175 1.926.558 2.361.365.414 1.084.751 2.657.751 1.21 0 1.902-.394 2.344-.938.475-.584.742-1.44.878-2.497Z"/>' +
+        "</svg>"
+      );
+    }
+    if (provider === "DeepSeek") {
+      return (
+        '<svg width="' + size + '" height="' + size + '" viewBox="-1 -1 26 26" fill="none" aria-hidden="true">' +
+        '<path fill="#5786FE" d="M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"/>' +
+        "</svg>"
+      );
+    }
+    if (provider === "Windsurf") {
+      return (
+        '<svg width="' + size + '" height="' + size + '" viewBox="-1 -1 26 26" fill="none" aria-hidden="true">' +
+        '<path fill="#09B6A2" d="M23.55 5.067c-1.2038-.002-2.1806.973-2.1806 2.1765v4.8676c0 .972-.8035 1.7594-1.7597 1.7594-.568 0-1.1352-.286-1.4718-.7659l-4.9713-7.1003c-.4125-.5896-1.0837-.941-1.8103-.941-1.1334 0-2.1533.9635-2.1533 2.153v4.8957c0 .972-.7969 1.7594-1.7596 1.7594-.57 0-1.1363-.286-1.4728-.7658L.4076 5.1598C.2822 4.9798 0 5.0688 0 5.2882v4.2452c0 .2147.0656.4228.1884.599l5.4748 7.8183c.3234.462.8006.8052 1.3509.9298 1.3771.313 2.6446-.747 2.6446-2.0977v-4.893c0-.972.7875-1.7593 1.7596-1.7593h.003a1.798 1.798 0 0 1 1.4718.7658l4.9723 7.0994c.4135.5905 1.05.941 1.8093.941 1.1587 0 2.1515-.9645 2.1515-2.153v-4.8948c0-.972.7875-1.7594 1.7596-1.7594h.194a.22.22 0 0 0 .2204-.2202v-4.622a.22.22 0 0 0-.2203-.2203Z"/>' +
+        "</svg>"
+      );
+    }
     return (
       '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-secondary)" aria-hidden="true">' +
       '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/>' +
@@ -50,24 +93,46 @@
   // =========================================================================
   // 2. Plan Presets (mirrors src/utils/presets.ts)
   // =========================================================================
+  var DAY_MINS = 1440;
   var PLAN_PRESETS = [
-    { provider: "Gemini", planTier: "Free", sessionEnabled: true, sessionDurationMinutes: 300, weeklyEnabled: false, description: "5h rolling compute window · baseline limit + optional weekly cap" },
-    { provider: "Gemini", planTier: "AI Plus", sessionEnabled: true, sessionDurationMinutes: 300, weeklyEnabled: false, description: "5h rolling compute window · 2× compute allowance + weekly cap" },
-    { provider: "Gemini", planTier: "AI Pro", sessionEnabled: true, sessionDurationMinutes: 300, weeklyEnabled: false, description: "5h rolling compute window · 4× compute allowance + weekly cap" },
-    { provider: "Gemini", planTier: "AI Ultra", sessionEnabled: true, sessionDurationMinutes: 300, weeklyEnabled: false, description: "5h rolling compute window · 5×–20× Pro allowance + weekly cap" },
-    { provider: "Gemini", planTier: "AI Studio", sessionEnabled: true, sessionDurationMinutes: 1440, weeklyEnabled: false, description: "24h daily API free-tier ceiling (resets midnight PT)" },
+    { provider: "Gemini", planTier: "Free", sessionEnabled: true, sessionDurationMinutes: 300, weeklyEnabled: true, weeklyDurationMinutes: 7 * DAY_MINS, description: "5h rolling compute window + weekly cap · baseline limit" },
+    { provider: "Gemini", planTier: "AI Plus", sessionEnabled: true, sessionDurationMinutes: 300, weeklyEnabled: true, weeklyDurationMinutes: 7 * DAY_MINS, description: "5h rolling compute window + weekly cap · 2× compute allowance" },
+    { provider: "Gemini", planTier: "AI Pro", sessionEnabled: true, sessionDurationMinutes: 300, weeklyEnabled: true, weeklyDurationMinutes: 7 * DAY_MINS, description: "5h rolling compute window + weekly cap · 4× compute allowance" },
+    { provider: "Gemini", planTier: "AI Ultra", sessionEnabled: true, sessionDurationMinutes: 300, weeklyEnabled: true, weeklyDurationMinutes: 7 * DAY_MINS, description: "5h rolling compute window + weekly cap · 5×–20× Pro allowance" },
+    { provider: "Gemini", planTier: "AI Studio", sessionEnabled: true, sessionDurationMinutes: 1440, weeklyEnabled: false, weeklyDurationMinutes: 7 * DAY_MINS, description: "24h daily API free-tier ceiling (resets midnight PT)" },
 
-    { provider: "Claude", planTier: "Free", sessionEnabled: true, sessionDurationMinutes: 300, weeklyEnabled: false, description: "5h rolling session window shared across web & app" },
-    { provider: "Claude", planTier: "Pro", sessionEnabled: true, sessionDurationMinutes: 300, weeklyEnabled: true, description: "5h rolling session + weekly cap (1× baseline across Claude & Code)" },
-    { provider: "Claude", planTier: "Max (5x)", sessionEnabled: true, sessionDurationMinutes: 300, weeklyEnabled: true, description: "5h rolling session + weekly cap (5× Pro usage pool)" },
-    { provider: "Claude", planTier: "Ultra", sessionEnabled: false, sessionDurationMinutes: 300, weeklyEnabled: true, description: "Weekly cap only (10×–20× Pro · removes 5h session lock)" },
+    { provider: "Claude", planTier: "Free", sessionEnabled: true, sessionDurationMinutes: 300, weeklyEnabled: false, weeklyDurationMinutes: 7 * DAY_MINS, description: "5h rolling session window shared across web & app" },
+    { provider: "Claude", planTier: "Pro", sessionEnabled: true, sessionDurationMinutes: 300, weeklyEnabled: true, weeklyDurationMinutes: 7 * DAY_MINS, description: "5h rolling session + weekly cap (1× baseline across Claude & Code)" },
+    { provider: "Claude", planTier: "Max (5x)", sessionEnabled: true, sessionDurationMinutes: 300, weeklyEnabled: true, weeklyDurationMinutes: 7 * DAY_MINS, description: "5h rolling session + weekly cap (5× Pro usage pool)" },
+    { provider: "Claude", planTier: "Ultra", sessionEnabled: false, sessionDurationMinutes: 300, weeklyEnabled: true, weeklyDurationMinutes: 7 * DAY_MINS, description: "Weekly cap only (10×–20× Pro · removes 5h session lock)" },
 
-    { provider: "ChatGPT / Codex", planTier: "Free", sessionEnabled: true, sessionDurationMinutes: 300, weeklyEnabled: false, description: "5h rolling reasoning & message window" },
-    { provider: "ChatGPT / Codex", planTier: "Plus", sessionEnabled: true, sessionDurationMinutes: 300, weeklyEnabled: true, description: "5h rolling Codex/Work window + weekly agentic cap" },
-    { provider: "ChatGPT / Codex", planTier: "Pro", sessionEnabled: false, sessionDurationMinutes: 300, weeklyEnabled: true, description: "Weekly/capacity cap only (no 5h Codex window throttle)" },
-    { provider: "ChatGPT / Codex", planTier: "Team", sessionEnabled: true, sessionDurationMinutes: 180, weeklyEnabled: true, description: "3h workspace rolling window + weekly capacity cap" },
+    { provider: "ChatGPT / Codex", planTier: "Free", sessionEnabled: true, sessionDurationMinutes: 300, weeklyEnabled: false, weeklyDurationMinutes: 7 * DAY_MINS, description: "5h rolling reasoning & message window" },
+    { provider: "ChatGPT / Codex", planTier: "Plus", sessionEnabled: true, sessionDurationMinutes: 300, weeklyEnabled: true, weeklyDurationMinutes: 7 * DAY_MINS, description: "5h rolling Codex/Work window + weekly agentic cap" },
+    { provider: "ChatGPT / Codex", planTier: "Pro", sessionEnabled: false, sessionDurationMinutes: 300, weeklyEnabled: true, weeklyDurationMinutes: 7 * DAY_MINS, description: "Weekly/capacity cap only (no 5h Codex window throttle)" },
+    { provider: "ChatGPT / Codex", planTier: "Team", sessionEnabled: true, sessionDurationMinutes: 180, weeklyEnabled: true, weeklyDurationMinutes: 7 * DAY_MINS, description: "3h workspace rolling window + weekly capacity cap" },
 
-    { provider: "Custom", planTier: "Custom", sessionEnabled: true, sessionDurationMinutes: 300, weeklyEnabled: false, description: "Set any custom cooling period (hours, minutes, or days)" }
+    { provider: "Cursor", planTier: "Hobby", sessionEnabled: true, sessionDurationMinutes: 1440, weeklyEnabled: true, weeklyDurationMinutes: 30 * DAY_MINS, description: "24h burst guard + 30d monthly free quota cycle" },
+    { provider: "Cursor", planTier: "Pro", sessionEnabled: true, sessionDurationMinutes: 300, weeklyEnabled: true, weeklyDurationMinutes: 30 * DAY_MINS, description: "5h peak burst soft-throttle + 30d billing cycle reset" },
+    { provider: "Cursor", planTier: "Ultra", sessionEnabled: false, sessionDurationMinutes: 300, weeklyEnabled: true, weeklyDurationMinutes: 30 * DAY_MINS, description: "30d monthly billing cycle pool (20× Pro fast usage)" },
+
+    { provider: "Perplexity", planTier: "Free", sessionEnabled: true, sessionDurationMinutes: 240, weeklyEnabled: false, weeklyDurationMinutes: 7 * DAY_MINS, description: "4h rolling Pro Search free quota" },
+    { provider: "Perplexity", planTier: "Pro", sessionEnabled: true, sessionDurationMinutes: 1440, weeklyEnabled: true, weeklyDurationMinutes: 7 * DAY_MINS, description: "Rolling weekly Pro Search pool + Deep Research quota" },
+    { provider: "Perplexity", planTier: "Max", sessionEnabled: false, sessionDurationMinutes: 300, weeklyEnabled: true, weeklyDurationMinutes: 30 * DAY_MINS, description: "Monthly Deep Research / Labs & agentic quota cycle" },
+
+    { provider: "Grok", planTier: "Free", sessionEnabled: true, sessionDurationMinutes: 120, weeklyEnabled: false, weeklyDurationMinutes: 7 * DAY_MINS, description: "2h rolling chat & Imagine free window" },
+    { provider: "Grok", planTier: "SuperGrok", sessionEnabled: true, sessionDurationMinutes: 120, weeklyEnabled: true, weeklyDurationMinutes: 7 * DAY_MINS, description: "2h Imagine throttle + shared 7d weekly allowance" },
+    { provider: "Grok", planTier: "Heavy", sessionEnabled: false, sessionDurationMinutes: 120, weeklyEnabled: true, weeklyDurationMinutes: 7 * DAY_MINS, description: "Expanded shared 7d weekly compute pool" },
+
+    { provider: "GitHub Copilot", planTier: "Free", sessionEnabled: true, sessionDurationMinutes: 60, weeklyEnabled: true, weeklyDurationMinutes: 30 * DAY_MINS, description: "Short session cooldown + 30d monthly request limit" },
+    { provider: "GitHub Copilot", planTier: "Pro", sessionEnabled: true, sessionDurationMinutes: 300, weeklyEnabled: true, weeklyDurationMinutes: 30 * DAY_MINS, description: "5h rate guardrail + 30d rolling premium requests" },
+    { provider: "GitHub Copilot", planTier: "Pro+", sessionEnabled: false, sessionDurationMinutes: 300, weeklyEnabled: true, weeklyDurationMinutes: 30 * DAY_MINS, description: "30d rolling premium request allowance (extended tier)" },
+
+    { provider: "DeepSeek", planTier: "Web Free", sessionEnabled: true, sessionDurationMinutes: 180, weeklyEnabled: false, weeklyDurationMinutes: 7 * DAY_MINS, description: "3h peak-traffic / DeepThink cooldown window" },
+
+    { provider: "Windsurf", planTier: "Free", sessionEnabled: true, sessionDurationMinutes: 1440, weeklyEnabled: true, weeklyDurationMinutes: 30 * DAY_MINS, description: "24h daily burst + 30d monthly prompt credits" },
+    { provider: "Windsurf", planTier: "Pro", sessionEnabled: false, sessionDurationMinutes: 300, weeklyEnabled: true, weeklyDurationMinutes: 30 * DAY_MINS, description: "30d monthly Cascade prompt & flow credit cycle" },
+
+    { provider: "Custom", planTier: "Custom", sessionEnabled: true, sessionDurationMinutes: 300, weeklyEnabled: true, weeklyDurationMinutes: 7 * DAY_MINS, description: "Set any custom session (h/m) & long cap (days/hours)" }
   ];
 
   function getPresetsForProvider(provider) {
@@ -167,6 +232,27 @@
 
     var dateStr = date.toLocaleDateString([], { month: "short", day: "numeric" });
     return dateStr + ", " + timeStr;
+  }
+
+  function getWeeklyDurationMinutes(account) {
+    if (account.weeklyWindow && typeof account.weeklyWindow.durationMinutes === "number" && account.weeklyWindow.durationMinutes > 0) {
+      return account.weeklyWindow.durationMinutes;
+    }
+    if (account.weeklyWindow && typeof account.weeklyWindow.durationDays === "number" && account.weeklyWindow.durationDays > 0) {
+      return account.weeklyWindow.durationDays * 1440;
+    }
+    return 7 * 1440;
+  }
+
+  function formatWindowDurationBadge(totalMinutes) {
+    var mins = Math.max(1, Math.round(totalMinutes));
+    var days = Math.floor(mins / 1440);
+    var remMins = mins % 1440;
+    var hours = Math.floor(remMins / 60);
+    var minutes = remMins % 60;
+    if (days > 0) return hours > 0 ? days + "d " + hours + "h" : days + "d";
+    if (hours > 0) return minutes > 0 ? hours + "h " + minutes + "m" : hours + "h";
+    return minutes + "m";
   }
 
   function computeProgressPercent(startedAt, resetAt, fallbackDurationMinutes, nowMs) {
@@ -300,13 +386,61 @@
         inUse: false
       },
       {
+        id: "demo-cursor-pro-1",
+        provider: "Cursor",
+        planTier: "Pro",
+        label: "cursor.builder@work.dev",
+        profileHint: "Cursor IDE",
+        sessionWindow: { enabled: true, durationMinutes: 300, startedAt: null, resetAt: null },
+        weeklyWindow: { enabled: true, durationMinutes: 30 * 1440, durationDays: 30, startedAt: null, resetAt: null },
+        creditsNote: "Fast pool",
+        notifyOnReset: true,
+        inUse: false
+      },
+      {
+        id: "demo-perplexity-pro-1",
+        provider: "Perplexity",
+        planTier: "Pro",
+        label: "research@studio.dev",
+        profileHint: "Safari",
+        sessionWindow: { enabled: true, durationMinutes: 1440, startedAt: null, resetAt: null },
+        weeklyWindow: { enabled: true, durationMinutes: 7 * 1440, durationDays: 7, startedAt: null, resetAt: null },
+        creditsNote: "Deep Research",
+        notifyOnReset: true,
+        inUse: false
+      },
+      {
+        id: "demo-grok-1",
+        provider: "Grok",
+        planTier: "SuperGrok",
+        label: "grok.team@x.ai",
+        profileHint: "Chrome Profile 3",
+        sessionWindow: { enabled: true, durationMinutes: 120, startedAt: minsAgo(45), resetAt: minsFromNow(75) },
+        weeklyWindow: { enabled: true, durationMinutes: 7 * 1440, durationDays: 7, startedAt: null, resetAt: null },
+        creditsNote: "2h Imagine",
+        notifyOnReset: true,
+        inUse: false
+      },
+      {
+        id: "demo-gemini-pro-3",
+        provider: "Gemini",
+        planTier: "AI Pro",
+        label: "Gemini Pro #3 (2d 14h)",
+        profileHint: "Chrome Profile 4",
+        sessionWindow: { enabled: true, durationMinutes: 300, startedAt: minsAgo(275.8), resetAt: minsFromNow(24.2) },
+        weeklyWindow: { enabled: true, durationMinutes: 2 * 1440 + 14 * 60, durationDays: 3, startedAt: minsAgo(5 * 1440), resetAt: minsFromNow(2 * 1440 + 14 * 60) },
+        creditsNote: "Days + Hours cap",
+        notifyOnReset: true,
+        inUse: false
+      },
+      {
         id: "demo-claude-pro-1",
         provider: "Claude",
         planTier: "Pro",
         label: "claude.studio@icloud.com",
         profileHint: "Arc Personal",
         sessionWindow: { enabled: true, durationMinutes: 300, startedAt: minsAgo(275.8), resetAt: minsFromNow(24.2) },
-        weeklyWindow: { enabled: true, durationDays: 7, startedAt: null, resetAt: null },
+        weeklyWindow: { enabled: true, durationMinutes: 7 * 1440, durationDays: 7, startedAt: null, resetAt: null },
         creditsNote: "",
         notifyOnReset: true,
         inUse: false
@@ -342,18 +476,18 @@
   // 5. Application & Finish State
   // =========================================================================
   var FINISH_LABELS = {
+    trueblack: "Pitch Black",
     midnight: "Midnight Navy",
     cobalt: "Deep Cobalt",
-    obsidian: "Obsidian",
     arctic: "Arctic Light"
   };
 
   var nowBoot = new Date();
-  var initialFinish = document.documentElement.getAttribute("data-finish") || "midnight";
+  var initialFinish = document.documentElement.getAttribute("data-finish") || "trueblack";
 
   var state = {
     finish: initialFinish,
-    lastDarkFinish: initialFinish === "arctic" ? "midnight" : initialFinish,
+    lastDarkFinish: initialFinish === "arctic" ? "trueblack" : initialFinish,
     accounts: createInitialAccounts(Date.now()),
     providerFilter: "All",
     hoverProvider: null,
@@ -405,7 +539,7 @@
   }
 
   function applyFinish(finish) {
-    if (!FINISH_LABELS[finish]) finish = "midnight";
+    if (!FINISH_LABELS[finish]) finish = "trueblack";
     state.finish = finish;
     if (finish !== "arctic") state.lastDarkFinish = finish;
 
@@ -432,7 +566,7 @@
 
   function toggleTheme() {
     if (state.finish === "arctic") {
-      applyFinish(state.lastDarkFinish || "midnight");
+      applyFinish(state.lastDarkFinish || "trueblack");
     } else {
       applyFinish("arctic");
     }
@@ -710,7 +844,18 @@
     if (trayCoolingEl) trayCoolingEl.textContent = coolingLine;
     if (trayNextEl) trayNextEl.textContent = nextLine;
 
-    var provCounts = { Gemini: 0, Claude: 0, "ChatGPT / Codex": 0, Custom: 0 };
+    var provCounts = {
+      Gemini: 0,
+      Claude: 0,
+      "ChatGPT / Codex": 0,
+      Cursor: 0,
+      Perplexity: 0,
+      Grok: 0,
+      "GitHub Copilot": 0,
+      DeepSeek: 0,
+      Windsurf: 0,
+      Custom: 0
+    };
     for (var i = 0; i < state.accounts.length; i++) {
       var p = state.accounts[i].provider;
       provCounts[p] = (provCounts[p] || 0) + 1;
@@ -727,45 +872,38 @@
     setTxt("sbCountGemini", provCounts.Gemini);
     setTxt("sbCountClaude", provCounts.Claude);
     setTxt("sbCountCodex", provCounts["ChatGPT / Codex"]);
+    setTxt("sbCountCursor", provCounts.Cursor);
+    setTxt("sbCountPerplexity", provCounts.Perplexity);
+    setTxt("sbCountGrok", provCounts.Grok);
+    setTxt("sbCountCopilot", provCounts["GitHub Copilot"]);
+    setTxt("sbCountDeepSeek", provCounts.DeepSeek);
+    setTxt("sbCountWindsurf", provCounts.Windsurf);
     setTxt("sbCountCustom", provCounts.Custom);
 
     var summaryBar = document.getElementById("summaryBar");
     if (summaryBar) {
-      var leftParts = [];
-      leftParts.push(
-        '<span class="summary-metric">' +
-          '<span class="status-dot" style="background-color:var(--status-ready-dot)" aria-hidden="true"></span>' +
-          '<strong class="tabular">' + stats.availableCount + " Ready</strong>" +
-          (stats.inUseCount > 0 ? '<span class="summary-muted tabular">(' + stats.inUseCount + " in use)</span>" : "") +
-          "</span>"
-      );
-      leftParts.push(
-        '<span class="summary-metric">' +
-          '<span class="status-dot" style="background-color:var(--status-cooling-dot)" aria-hidden="true"></span>' +
-          '<span class="tabular">' + stats.coolingCount + " Cooling</span>" +
-          "</span>"
-      );
-      if (stats.weeklyCapCount > 0) {
-        leftParts.push(
-          '<span class="summary-metric">' +
-            '<span class="status-dot" style="background-color:var(--status-weekly-dot)" aria-hidden="true"></span>' +
-            '<span class="tabular">' + stats.weeklyCapCount + " Weekly Cap</span>" +
-            "</span>"
-        );
-      }
-
-      var rightHtml =
+      var nextValHtml =
         stats.nextResetAccount && stats.nextResetMsRemaining !== null
-          ? '<span class="summary-muted">Next: <strong style="color:var(--text-primary)">' +
+          ? '<span style="font-size:13px;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
             escapeHtml(stats.nextResetAccount.label) +
-            '</strong> in <span class="mono" style="color:var(--status-cooling);font-weight:600">' +
+            '</span><span class="mono" style="margin-left:auto;color:var(--status-cooling);font-weight:600">' +
             formatCompactDuration(stats.nextResetMsRemaining) +
-            "</span></span>"
+            "</span>"
           : '<span class="summary-muted">All accounts ready</span>';
 
       summaryBar.innerHTML =
-        '<div class="summary-counts">' + leftParts.join("") + "</div>" +
-        "<div>" + rightHtml + "</div>";
+        '<div class="summary-cell">' +
+        '  <div class="summary-cell-top"><span class="status-dot" style="background-color:var(--status-ready-dot)"></span><span>Available</span></div>' +
+        '  <div class="summary-cell-val"><span class="summary-big-num">' + stats.availableCount + '</span><span>' + stats.availableCount + " Ready" + (stats.inUseCount > 0 ? " (" + stats.inUseCount + " in use)" : "") + "</span></div>" +
+        "</div>" +
+        '<div class="summary-cell">' +
+        '  <div class="summary-cell-top"><span class="status-dot" style="background-color:var(--status-cooling-dot)"></span><span>Cooldown</span></div>' +
+        '  <div class="summary-cell-val"><span class="summary-big-num">' + (stats.coolingCount + stats.weeklyCapCount) + '</span><span>' + stats.coolingCount + " Cooling" + (stats.weeklyCapCount > 0 ? " · " + stats.weeklyCapCount + " Weekly" : "") + "</span></div>" +
+        "</div>" +
+        '<div class="summary-cell">' +
+        '  <div class="summary-cell-top"><span class="status-dot" style="background-color:var(--accent)"></span><span>Next Unlock</span></div>' +
+        '  <div class="summary-cell-val" style="min-width:0">' + nextValHtml + "</div>" +
+        "</div>";
     }
   }
 
@@ -796,14 +934,14 @@
 
   function renderPopoverHtml(account, placement) {
     var isSessionEnabled = account.sessionWindow.enabled;
-    var mins = account.sessionWindow.durationMinutes;
-    var durLabel = mins % 60 === 0 ? mins / 60 + "h" : Math.floor(mins / 60) + "h " + (mins % 60) + "m";
-    var defaultText = isSessionEnabled ? "Start " + durLabel + " cooldown" : "Start 7d weekly cooldown";
+    var durLabel = formatWindowDurationBadge(account.sessionWindow.durationMinutes);
+    var weeklyBadge = formatWindowDurationBadge(getWeeklyDurationMinutes(account));
+    var defaultText = isSessionEnabled ? "Start " + durLabel + " cooldown" : "Start " + weeklyBadge + " weekly cooldown";
     var parsed = parseFlexibleResetInput(state.popoverDraft, Date.now());
     var previewHtml;
 
     if (!state.popoverDraft.trim()) {
-      previewHtml = '<span style="color:var(--text-tertiary)">Try “4:30 PM”, “18:45”, or “2h 15m”</span>';
+      previewHtml = '<span style="color:var(--text-tertiary)">Try “4:30 PM”, “2h 15m”, or “2d 14h”</span>';
     } else if (parsed) {
       previewHtml =
         '<span style="color:var(--status-cooling)">' +
@@ -812,7 +950,7 @@
         escapeHtml(formatCompactDuration(parsed.date.getTime() - Date.now())) +
         "</span>";
     } else {
-      previewHtml = '<span style="color:var(--status-weekly)">Enter a time (4:30 PM) or duration (2h 15m)</span>';
+      previewHtml = '<span style="color:var(--status-weekly)">Enter a time (4:30 PM) or duration (2d 14h)</span>';
     }
 
     return (
@@ -830,13 +968,13 @@
       '  <form class="popover-form" data-popover-form="' + escapeHtml(account.id) + '">' +
       '    <label class="popover-form-label" for="popInput-' + escapeHtml(account.id) + '">Exact Reset Time / Duration</label>' +
       '    <div class="popover-input-row">' +
-      '      <input id="popInput-' + escapeHtml(account.id) + '" class="popover-input" type="text" value="' + escapeHtml(state.popoverDraft) + '" placeholder="e.g. 4:30 PM or 2h 15m" autocomplete="off" />' +
+      '      <input id="popInput-' + escapeHtml(account.id) + '" class="popover-input" type="text" value="' + escapeHtml(state.popoverDraft) + '" placeholder="e.g. 4:30 PM or 2d 14h" autocomplete="off" />' +
       '      <button type="submit" class="popover-set-btn tactile"' + (parsed ? "" : " disabled") + ">Set</button>" +
       "    </div>" +
       '    <div class="popover-preview-hint" data-popover-hint="' + escapeHtml(account.id) + '">' + previewHtml + "</div>" +
       "  </form>" +
       '  <button type="button" class="popover-weekly-btn tactile" data-action="weekly-hit" data-id="' + escapeHtml(account.id) + '">' +
-      "    Weekly Limit Hit (+7d)" +
+      "    Weekly Limit Hit (+" + escapeHtml(weeklyBadge) + ")" +
       "  </button>" +
       "</div>"
     );
@@ -848,7 +986,7 @@
     var isCopied = state.copiedId === account.id;
     var isPopOpen = state.openPopoverId === account.id;
 
-    var metaBits = ['<span class="meta-tier">' + escapeHtml(account.planTier) + "</span>"];
+    var metaBits = ['<span class="meta-tier">' + escapeHtml(account.provider + " · " + account.planTier) + "</span>"];
     if (account.profileHint) {
       metaBits.push('<span aria-hidden="true">·</span><span class="meta-profile">' + escapeHtml(account.profileHint) + "</span>");
     }
@@ -862,13 +1000,13 @@
 
     var dualChips = [];
     if (account.sessionWindow.enabled) {
-      var sHrs = Math.round((account.sessionWindow.durationMinutes / 60) * 10) / 10;
+      var sLabel = formatWindowDurationBadge(account.sessionWindow.durationMinutes);
       if (sessionActive) {
         var sRem = Math.max(0, Date.parse(account.sessionWindow.resetAt) - nowMs);
         var sPct = computeProgressPercent(account.sessionWindow.startedAt, account.sessionWindow.resetAt, account.sessionWindow.durationMinutes, nowMs);
         dualChips.push(
           '<div class="limit-chip" style="background:var(--status-cooling-bg)">' +
-          '  <div class="limit-chip-top"><span class="limit-chip-label">' + sHrs + 'h Limit</span><span class="limit-chip-val" data-countdown-id="' + escapeHtml(account.id) + '" style="color:var(--status-cooling)">' + formatCountdown(sRem) + "</span></div>" +
+          '  <div class="limit-chip-top"><span class="limit-chip-label">' + escapeHtml(sLabel) + ' Limit</span><span class="limit-chip-val" data-countdown-id="' + escapeHtml(account.id) + '" style="color:var(--status-cooling)">' + formatCountdown(sRem) + "</span></div>" +
           '  <div class="limit-chip-clock" data-clock-id="' + escapeHtml(account.id) + '">' + escapeHtml(formatResetClockTime(account.sessionWindow.resetAt, nowMs)) + "</div>" +
           '  <div class="progress-track"><div class="progress-fill" data-progress-id="' + escapeHtml(account.id) + '" style="transform:scaleX(' + (sPct / 100).toFixed(4) + ');background-color:var(--status-cooling-dot)"></div></div>' +
           "</div>"
@@ -876,20 +1014,21 @@
       } else {
         dualChips.push(
           '<div class="limit-chip">' +
-          '  <div class="limit-chip-top"><span class="limit-chip-label">' + sHrs + 'h Limit</span><span class="limit-chip-val" style="color:var(--status-ready)">Ready</span></div>' +
+          '  <div class="limit-chip-top"><span class="limit-chip-label">' + escapeHtml(sLabel) + ' Limit</span><span class="limit-chip-val" style="color:var(--status-ready)">Ready</span></div>' +
           "</div>"
         );
       }
     }
 
     if (account.weeklyWindow.enabled) {
-      var wDays = account.weeklyWindow.durationDays || 7;
+      var wMins = getWeeklyDurationMinutes(account);
+      var wBadge = formatWindowDurationBadge(wMins);
       if (weeklyActive) {
         var wRem = Math.max(0, Date.parse(account.weeklyWindow.resetAt) - nowMs);
-        var wPct = computeProgressPercent(account.weeklyWindow.startedAt, account.weeklyWindow.resetAt, wDays * 24 * 60, nowMs);
+        var wPct = computeProgressPercent(account.weeklyWindow.startedAt, account.weeklyWindow.resetAt, wMins, nowMs);
         dualChips.push(
           '<div class="limit-chip" style="background:var(--status-weekly-bg)">' +
-          '  <div class="limit-chip-top"><span class="limit-chip-label">' + wDays + 'd Weekly</span><span class="limit-chip-val" data-weekly-countdown-id="' + escapeHtml(account.id) + '" style="color:var(--status-weekly)">' + formatCompactDuration(wRem) + "</span></div>" +
+          '  <div class="limit-chip-top"><span class="limit-chip-label">' + escapeHtml(wBadge) + ' Weekly</span><span class="limit-chip-val" data-weekly-countdown-id="' + escapeHtml(account.id) + '" style="color:var(--status-weekly)">' + formatCompactDuration(wRem) + "</span></div>" +
           '  <div class="limit-chip-clock" data-weekly-clock-id="' + escapeHtml(account.id) + '">' + escapeHtml(formatResetClockTime(account.weeklyWindow.resetAt, nowMs)) + "</div>" +
           '  <div class="progress-track"><div class="progress-fill" data-weekly-progress-id="' + escapeHtml(account.id) + '" style="transform:scaleX(' + (wPct / 100).toFixed(4) + ');background-color:var(--status-weekly-dot)"></div></div>' +
           "</div>"
@@ -897,29 +1036,28 @@
       } else {
         dualChips.push(
           '<div class="limit-chip">' +
-          '  <div class="limit-chip-top"><span class="limit-chip-label">' + wDays + 'd Weekly</span><span class="limit-chip-val" style="color:var(--status-ready)">Ready</span></div>' +
+          '  <div class="limit-chip-top"><span class="limit-chip-label">' + escapeHtml(wBadge) + ' Weekly</span><span class="limit-chip-val" style="color:var(--status-ready)">Ready</span></div>' +
           "</div>"
         );
       }
     }
 
-    var rightHtml = '<div class="row-actions">';
-    rightHtml += '<div class="dual-limits">' + dualChips.join("") + "</div>";
+    var actionBtnsHtml = '<div class="row-actions">';
     if (hasAnyCooldown) {
-      rightHtml +=
+      actionBtnsHtml +=
         '  <button type="button" class="mini-btn borderless tactile" data-action="reset-now" data-id="' + escapeHtml(account.id) + '">' +
         '    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>' +
-        "    <span>Reset</span>" +
+        "    <span>Reset Now</span>" +
         "  </button>";
     } else {
       var useCls = status === "in_use" ? "mini-btn in-use-active tactile" : "mini-btn borderless tactile";
-      rightHtml +=
+      actionBtnsHtml +=
         '  <button type="button" class="' + useCls + '" data-action="toggle-use" data-id="' + escapeHtml(account.id) + '" aria-pressed="' + (status === "in_use") + '">' +
         (status === "in_use" ? "In Use" : "Use") +
         "  </button>";
     }
     var limitCls = isPopOpen ? "mini-btn limit-active tactile" : "mini-btn tactile";
-    rightHtml +=
+    actionBtnsHtml +=
       '  <button type="button" class="' + limitCls + '" data-action="toggle-popover" data-id="' + escapeHtml(account.id) + '" aria-expanded="' + isPopOpen + '">' +
       "    Limit Hit" +
       "  </button>" +
@@ -934,23 +1072,26 @@
 
     return (
       '<div class="account-row" role="listitem" aria-label="' + escapeHtml(account.label) + " (" + escapeHtml(account.provider + " " + account.planTier) + ')">' +
-      '  <div class="row-left">' +
-      '    <div class="icon-well">' +
+      '  <div class="row-top-tier">' +
+      '    <div class="row-left">' +
+      '      <div class="icon-well">' +
       providerSvg(account.provider, 20) +
-      '      <span class="well-dot" style="background-color:' + meta.dot + '" title="' + meta.label + '" aria-hidden="true"></span>' +
-      "    </div>" +
-      '    <div class="row-info">' +
-      '      <div class="row-title-line">' +
-      '        <button type="button" class="copy-label-btn tactile" data-action="copy-label" data-id="' + escapeHtml(account.id) + '" title="Click to copy account label">' +
-      '          <span class="copy-label-text">' + escapeHtml(account.label) + "</span>" +
-      copyBadgeHtml +
-      "        </button>" +
-      '        <span class="status-pill" style="background-color:' + meta.bg + ";color:" + meta.color + '">' + meta.label + "</span>" +
+      '        <span class="well-dot" style="background-color:' + meta.dot + '" title="' + meta.label + '" aria-hidden="true"></span>' +
       "      </div>" +
-      '      <div class="row-meta-line">' + metaBits.join("") + "</div>" +
+      '      <div class="row-info">' +
+      '        <div class="row-title-line">' +
+      '          <button type="button" class="copy-label-btn tactile" data-action="copy-label" data-id="' + escapeHtml(account.id) + '" title="Click to copy account label">' +
+      '            <span class="copy-label-text">' + escapeHtml(account.label) + "</span>" +
+      copyBadgeHtml +
+      "          </button>" +
+      '          <span class="status-pill" style="background-color:' + meta.bg + ";color:" + meta.color + '">' + meta.label + "</span>" +
+      "        </div>" +
+      '        <div class="row-meta-line">' + metaBits.join("") + "</div>" +
+      "      </div>" +
       "    </div>" +
+      actionBtnsHtml +
       "  </div>" +
-      rightHtml +
+      (dualChips.length > 0 ? '  <div class="dual-limits">' + dualChips.join("") + "</div>" : "") +
       "</div>"
     );
   }
@@ -1388,26 +1529,26 @@
     grid.innerHTML = presets
       .map(function (preset) {
         var badgeClass = "preset-badge";
-        var badgeText = "5h Session";
+        var sBadge = formatWindowDurationBadge(preset.sessionDurationMinutes);
+        var wBadge = formatWindowDurationBadge(preset.weeklyDurationMinutes || 7 * 1440);
+        var badgeText = sBadge + " Session";
         if (!preset.sessionEnabled && preset.weeklyEnabled) {
           badgeClass += " weekly-only";
-          badgeText = "Weekly Cap Only";
+          badgeText = wBadge + " Cycle";
         } else if (preset.provider === "Custom") {
           badgeClass += " custom-badge";
           badgeText = "Configurable";
-        } else if (preset.sessionDurationMinutes === 1440) {
-          badgeText = "24h Window";
-        } else if (preset.sessionDurationMinutes === 180) {
-          badgeText = "3h Session";
         }
 
         var sessionVal = preset.sessionEnabled
           ? preset.provider === "Custom"
             ? "Custom (default 5h)"
-            : preset.sessionDurationMinutes / 60 + " hours (" + preset.sessionDurationMinutes + " min)"
+            : formatWindowDurationBadge(preset.sessionDurationMinutes) + " (" + preset.sessionDurationMinutes + " min)"
           : "Disabled";
 
-        var weeklyVal = preset.weeklyEnabled ? "Active (+7d cap)" : "Optional (+7d trigger)";
+        var weeklyVal = preset.weeklyEnabled
+          ? "Active (+" + wBadge + " cap)"
+          : "Optional (+" + wBadge + " days/hrs)";
 
         return (
           '<article class="preset-card">' +
@@ -1894,7 +2035,7 @@
         } else {
           acc.weeklyWindow.enabled = true;
           acc.weeklyWindow.startedAt = now.toISOString();
-          acc.weeklyWindow.resetAt = new Date(now.getTime() + 7 * 86400000).toISOString();
+          acc.weeklyWindow.resetAt = new Date(now.getTime() + getWeeklyDurationMinutes(acc) * 60000).toISOString();
         }
         state.openPopoverId = null;
         renderStageFull();
@@ -1903,10 +2044,11 @@
 
       if (action === "weekly-hit") {
         var nowW = new Date();
+        var wMinsHit = getWeeklyDurationMinutes(acc);
         acc.inUse = false;
         acc.weeklyWindow.enabled = true;
         acc.weeklyWindow.startedAt = nowW.toISOString();
-        acc.weeklyWindow.resetAt = new Date(nowW.getTime() + 7 * 86400000).toISOString();
+        acc.weeklyWindow.resetAt = new Date(nowW.getTime() + wMinsHit * 60000).toISOString();
         state.openPopoverId = null;
         renderStageFull();
       }
@@ -2026,8 +2168,9 @@
           resetAt: null
         },
         weeklyWindow: {
-          enabled: preset ? preset.weeklyEnabled : false,
-          durationDays: 7,
+          enabled: preset ? preset.weeklyEnabled : true,
+          durationMinutes: preset ? preset.weeklyDurationMinutes : 7 * 1440,
+          durationDays: preset ? Math.max(1, Math.round(preset.weeklyDurationMinutes / 1440)) : 7,
           startedAt: null,
           resetAt: null
         },

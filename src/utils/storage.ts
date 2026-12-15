@@ -16,13 +16,31 @@ function sanitizeAccount(raw: Partial<Account>): Account | null {
   if (!raw || typeof raw !== "object") return null;
   if (typeof raw.label !== "string" || !raw.label.trim()) return null;
 
-  const provider =
-    raw.provider === "Gemini" ||
-    raw.provider === "Claude" ||
-    raw.provider === "ChatGPT / Codex" ||
-    raw.provider === "Custom"
-      ? raw.provider
-      : "Custom";
+  const VALID_PROVIDERS = [
+    "Gemini",
+    "Claude",
+    "ChatGPT / Codex",
+    "Cursor",
+    "Perplexity",
+    "Grok",
+    "GitHub Copilot",
+    "DeepSeek",
+    "Windsurf",
+    "Custom",
+  ] as const;
+
+  const provider = (VALID_PROVIDERS as readonly string[]).includes(raw.provider ?? "")
+    ? (raw.provider as Account["provider"])
+    : "Custom";
+
+  const weeklyDurationMinutes =
+    typeof raw.weeklyWindow?.durationMinutes === "number" &&
+    raw.weeklyWindow.durationMinutes > 0
+      ? raw.weeklyWindow.durationMinutes
+      : typeof raw.weeklyWindow?.durationDays === "number" &&
+        raw.weeklyWindow.durationDays > 0
+      ? raw.weeklyWindow.durationDays * 1440
+      : 7 * 1440;
 
   return {
     id: typeof raw.id === "string" && raw.id ? raw.id : crypto.randomUUID(),
@@ -42,11 +60,8 @@ function sanitizeAccount(raw: Partial<Account>): Account | null {
     },
     weeklyWindow: {
       enabled: raw.weeklyWindow?.enabled ?? false,
-      durationDays:
-        typeof raw.weeklyWindow?.durationDays === "number" &&
-        raw.weeklyWindow.durationDays > 0
-          ? raw.weeklyWindow.durationDays
-          : 7,
+      durationMinutes: weeklyDurationMinutes,
+      durationDays: Math.max(1, Math.round(weeklyDurationMinutes / 1440)),
       startedAt: raw.weeklyWindow?.startedAt ?? null,
       resetAt: raw.weeklyWindow?.resetAt ?? null,
     },

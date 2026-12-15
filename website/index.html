@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="en" data-finish="midnight" class="dark">
+<html lang="en" data-finish="trueblack" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>TokenTray — Native AI Quota &amp; Cooldown Tracker for macOS &amp; Windows</title>
     <meta
       name="description"
-      content="An offline-first macOS Menu Bar and Windows System Tray tracker for Gemini, Claude, ChatGPT / Codex, and custom AI cooldowns. Dual 5h &amp; 7d limits, Reset Calendar, zero login, 100% local JSON."
+      content="An offline-first macOS Menu Bar and Windows System Tray tracker for Gemini, Claude, ChatGPT, Cursor, Perplexity, Grok, Copilot, DeepSeek, Windsurf, and custom AI cooldowns. Dual rolling &amp; days+hours weekly caps, Reset Calendar, zero login."
     />
     <meta property="og:title" content="TokenTray — Know when every AI account resets." />
     <meta
       property="og:description"
-      content="Offline-first native macOS Menu Bar and Windows System Tray utility with Dual Limits and Reset Calendar."
+      content="Offline-first pitch-black macOS Menu Bar and Windows System Tray utility with 10 AI providers, Dual Limits (hours + days), and Reset Calendar."
     />
     <link rel="icon" type="image/png" href="./icon.png" />
     <link rel="stylesheet" href="./styles.css" />
@@ -21,13 +21,14 @@
           var finish = localStorage.getItem("tokentray_site_finish");
           var legacy = localStorage.getItem("tokentray_site_theme");
           if (!finish && legacy === "light") finish = "arctic";
-          if (finish !== "midnight" && finish !== "cobalt" && finish !== "obsidian" && finish !== "arctic") {
-            finish = "midnight";
+          if (finish === "obsidian") finish = "trueblack";
+          if (finish !== "trueblack" && finish !== "midnight" && finish !== "cobalt" && finish !== "arctic") {
+            finish = "trueblack";
           }
           document.documentElement.setAttribute("data-finish", finish);
           document.documentElement.classList.toggle("dark", finish !== "arctic");
         } catch (e) {
-          document.documentElement.setAttribute("data-finish", "midnight");
+          document.documentElement.setAttribute("data-finish", "trueblack");
           document.documentElement.classList.add("dark");
         }
       })();
@@ -110,7 +111,7 @@
 
           <h1>Know when every <span class="hero-accent-text">AI account</span> resets.</h1>
           <p class="hero-sub">
-            A quiet, offline-first macOS Menu Bar and Windows System Tray tracker for Gemini, Claude, ChatGPT / Codex, and custom timers. Track 5-hour windows, 7-day caps, and profile hints without ever logging in.
+            A quiet, offline-first macOS Menu Bar and Windows System Tray tracker for Gemini, Claude, ChatGPT, Cursor, Perplexity, Grok, Copilot, DeepSeek, and Windsurf. Track 5-hour windows, multi-day &amp; hour weekly caps, and profile hints without ever logging in.
           </p>
 
           <div class="cta-row" id="heroCtaRow">
@@ -146,11 +147,11 @@
           <!-- Apple Hardware-Style Dynamic Finish Picker -->
           <div>
             <div class="finish-bar" id="heroFinishSwitcher" role="radiogroup" aria-label="Choose dynamic finish">
-              <span class="finish-label">Finish: <strong id="activeFinishName">Midnight Navy</strong></span>
+              <span class="finish-label">Finish: <strong id="activeFinishName">Pitch Black</strong></span>
               <div class="finish-dots">
-                <button type="button" class="finish-dot active tactile" data-finish="midnight" role="radio" aria-checked="true" aria-label="Midnight Navy" title="Midnight Navy"></button>
+                <button type="button" class="finish-dot active tactile" data-finish="trueblack" role="radio" aria-checked="true" aria-label="Pitch Black" title="Pitch Black"></button>
+                <button type="button" class="finish-dot tactile" data-finish="midnight" role="radio" aria-checked="false" aria-label="Midnight Navy" title="Midnight Navy"></button>
                 <button type="button" class="finish-dot tactile" data-finish="cobalt" role="radio" aria-checked="false" aria-label="Deep Cobalt" title="Deep Cobalt"></button>
-                <button type="button" class="finish-dot tactile" data-finish="obsidian" role="radio" aria-checked="false" aria-label="Obsidian" title="Obsidian"></button>
                 <button type="button" class="finish-dot tactile" data-finish="arctic" role="radio" aria-checked="false" aria-label="Arctic Light" title="Arctic Light"></button>
               </div>
             </div>
@@ -337,6 +338,54 @@
                             <span class="sb-count" id="sbCountCodex">0</span>
                           </button>
 
+                          <button type="button" class="sb-item tactile" data-provider="Cursor" role="tab" aria-selected="false">
+                            <span class="sb-left">
+                              <span class="sb-icon-slot" data-provider-icon="Cursor"></span>
+                              <span>Cursor</span>
+                            </span>
+                            <span class="sb-count" id="sbCountCursor">0</span>
+                          </button>
+
+                          <button type="button" class="sb-item tactile" data-provider="Perplexity" role="tab" aria-selected="false">
+                            <span class="sb-left">
+                              <span class="sb-icon-slot" data-provider-icon="Perplexity"></span>
+                              <span>Perplexity</span>
+                            </span>
+                            <span class="sb-count" id="sbCountPerplexity">0</span>
+                          </button>
+
+                          <button type="button" class="sb-item tactile" data-provider="Grok" role="tab" aria-selected="false">
+                            <span class="sb-left">
+                              <span class="sb-icon-slot" data-provider-icon="Grok"></span>
+                              <span>Grok</span>
+                            </span>
+                            <span class="sb-count" id="sbCountGrok">0</span>
+                          </button>
+
+                          <button type="button" class="sb-item tactile" data-provider="GitHub Copilot" role="tab" aria-selected="false">
+                            <span class="sb-left">
+                              <span class="sb-icon-slot" data-provider-icon="GitHub Copilot"></span>
+                              <span>GitHub Copilot</span>
+                            </span>
+                            <span class="sb-count" id="sbCountCopilot">0</span>
+                          </button>
+
+                          <button type="button" class="sb-item tactile" data-provider="DeepSeek" role="tab" aria-selected="false">
+                            <span class="sb-left">
+                              <span class="sb-icon-slot" data-provider-icon="DeepSeek"></span>
+                              <span>DeepSeek</span>
+                            </span>
+                            <span class="sb-count" id="sbCountDeepSeek">0</span>
+                          </button>
+
+                          <button type="button" class="sb-item tactile" data-provider="Windsurf" role="tab" aria-selected="false">
+                            <span class="sb-left">
+                              <span class="sb-icon-slot" data-provider-icon="Windsurf"></span>
+                              <span>Windsurf</span>
+                            </span>
+                            <span class="sb-count" id="sbCountWindsurf">0</span>
+                          </button>
+
                           <button type="button" class="sb-item tactile" data-provider="Custom" role="tab" aria-selected="false">
                             <span class="sb-left">
                               <span class="sb-icon-slot" data-provider-icon="Custom"></span>
@@ -450,6 +499,10 @@
                       <button type="button" class="mobile-filter-chip" data-provider="Gemini">Gemini</button>
                       <button type="button" class="mobile-filter-chip" data-provider="Claude">Claude</button>
                       <button type="button" class="mobile-filter-chip" data-provider="ChatGPT / Codex">Codex</button>
+                      <button type="button" class="mobile-filter-chip" data-provider="Cursor">Cursor</button>
+                      <button type="button" class="mobile-filter-chip" data-provider="Perplexity">Perplexity</button>
+                      <button type="button" class="mobile-filter-chip" data-provider="Grok">Grok</button>
+                      <button type="button" class="mobile-filter-chip" data-provider="GitHub Copilot">Copilot</button>
                       <button type="button" class="mobile-filter-chip" data-provider="Custom">Custom</button>
                     </div>
 
@@ -555,9 +608,9 @@
             <article class="bento-card bento-half reveal-tile">
               <div>
                 <div class="bento-kicker">Dual Windows</div>
-                <h3 class="bento-title">5h rolling &amp; 7d weekly caps side by side.</h3>
+                <h3 class="bento-title">Session limits &amp; days+hours weekly caps side by side.</h3>
                 <p class="bento-copy">
-                  Subscriptions like Claude Pro/Max, Gemini AI Pro, and Codex Plus enforce both short rolling bursts and 7-day capacity caps. Track both independently on a single row.
+                  Subscriptions like Gemini AI Pro, Claude Pro/Max, Cursor Pro, and Codex Plus enforce short bursts alongside multi-day and hour caps (like 2d 14h). Track both clearly in one two-tier card.
                 </p>
               </div>
 
@@ -629,9 +682,9 @@
               <div class="presets-head-row">
                 <div>
                   <div class="bento-kicker">Built-In Presets</div>
-                  <h3 class="bento-title">Tuned for 14 real subscription tiers.</h3>
+                  <h3 class="bento-title">Tuned for 29 tiers across 10 AI providers.</h3>
                   <p class="bento-copy">
-                    Pick a provider to configure rolling windows and weekly caps automatically — including weekly-only tiers like Claude Ultra and ChatGPT Pro.
+                    Pick a provider to configure rolling windows and multi-day/hour caps automatically — Gemini, Claude, ChatGPT, Cursor, Perplexity, Grok, GitHub Copilot, DeepSeek, Windsurf, and Custom.
                   </p>
                 </div>
 
@@ -647,6 +700,30 @@
                   <button type="button" class="provider-tab tactile" data-preset-provider="ChatGPT / Codex" role="tab" aria-selected="false">
                     <span data-provider-icon="ChatGPT / Codex"></span>
                     <span>ChatGPT / Codex</span>
+                  </button>
+                  <button type="button" class="provider-tab tactile" data-preset-provider="Cursor" role="tab" aria-selected="false">
+                    <span data-provider-icon="Cursor"></span>
+                    <span>Cursor</span>
+                  </button>
+                  <button type="button" class="provider-tab tactile" data-preset-provider="Perplexity" role="tab" aria-selected="false">
+                    <span data-provider-icon="Perplexity"></span>
+                    <span>Perplexity</span>
+                  </button>
+                  <button type="button" class="provider-tab tactile" data-preset-provider="Grok" role="tab" aria-selected="false">
+                    <span data-provider-icon="Grok"></span>
+                    <span>Grok</span>
+                  </button>
+                  <button type="button" class="provider-tab tactile" data-preset-provider="GitHub Copilot" role="tab" aria-selected="false">
+                    <span data-provider-icon="GitHub Copilot"></span>
+                    <span>Copilot</span>
+                  </button>
+                  <button type="button" class="provider-tab tactile" data-preset-provider="DeepSeek" role="tab" aria-selected="false">
+                    <span data-provider-icon="DeepSeek"></span>
+                    <span>DeepSeek</span>
+                  </button>
+                  <button type="button" class="provider-tab tactile" data-preset-provider="Windsurf" role="tab" aria-selected="false">
+                    <span data-provider-icon="Windsurf"></span>
+                    <span>Windsurf</span>
                   </button>
                   <button type="button" class="provider-tab tactile" data-preset-provider="Custom" role="tab" aria-selected="false">
                     <span data-provider-icon="Custom"></span>
@@ -853,10 +930,16 @@
         <form id="addAccountForm" class="modal-body">
           <div>
             <span class="field-label">Provider</span>
-            <div class="segment-control" id="modalProviderSeg">
+            <div class="segment-control" id="modalProviderSeg" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px">
               <button type="button" class="segment-btn active" data-modal-provider="Gemini">Gemini</button>
               <button type="button" class="segment-btn" data-modal-provider="Claude">Claude</button>
               <button type="button" class="segment-btn" data-modal-provider="ChatGPT / Codex">Codex</button>
+              <button type="button" class="segment-btn" data-modal-provider="Cursor">Cursor</button>
+              <button type="button" class="segment-btn" data-modal-provider="Perplexity">Perplexity</button>
+              <button type="button" class="segment-btn" data-modal-provider="Grok">Grok</button>
+              <button type="button" class="segment-btn" data-modal-provider="GitHub Copilot">Copilot</button>
+              <button type="button" class="segment-btn" data-modal-provider="DeepSeek">DeepSeek</button>
+              <button type="button" class="segment-btn" data-modal-provider="Windsurf">Windsurf</button>
               <button type="button" class="segment-btn" data-modal-provider="Custom">Custom</button>
             </div>
           </div>

@@ -18,13 +18,13 @@ describe("TokenTray App integration", () => {
     fireEvent.click(demoBtn);
 
     expect(await screen.findByText("akshar.work@gmail.com")).toBeInTheDocument();
-    expect(screen.getByText("claude.studio@icloud.com")).toBeInTheDocument();
+    expect(screen.getAllByText("claude.studio@icloud.com").length).toBeGreaterThan(0);
 
     // 2. Filter to Claude only
     const claudeTab = screen.getByRole("tab", { name: /Claude/i });
     fireEvent.click(claudeTab);
     expect(screen.queryByText("akshar.work@gmail.com")).not.toBeInTheDocument();
-    expect(screen.getByText("claude.studio@icloud.com")).toBeInTheDocument();
+    expect(screen.getAllByText("claude.studio@icloud.com").length).toBeGreaterThan(0);
 
     // 3. Verify dual limits (both 5h Limit and 7d Weekly) are visible on Claude Pro, then Reset
     expect(screen.getByText(/5h Limit/i)).toBeInTheDocument();
@@ -56,6 +56,7 @@ describe("TokenTray App integration", () => {
     fireEvent.click(screen.getByRole("button", { name: /Add Account/i }));
 
     const dialog = await screen.findByRole("dialog", { name: /Add AI Account/i });
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Cursor$/i }));
     const labelInput = within(dialog).getByLabelText(/Account Label or Email/i);
     fireEvent.change(labelInput, { target: { value: "Cursor Pro #1" } });
 
@@ -64,10 +65,19 @@ describe("TokenTray App integration", () => {
     fireEvent.change(hoursInput, { target: { value: "3" } });
     fireEvent.change(minsInput, { target: { value: "30" } });
 
+    const weeklyDaysInput = within(dialog).getByLabelText(/Weekly cap days/i);
+    const weeklyHoursInput = within(dialog).getByLabelText(/Weekly cap hours/i);
+    fireEvent.change(weeklyDaysInput, { target: { value: "2" } });
+    fireEvent.change(weeklyHoursInput, { target: { value: "14" } });
+
     fireEvent.submit(labelInput.closest("form")!);
 
     await waitFor(() => {
-      expect(screen.getByText("Cursor Pro #1")).toBeInTheDocument();
+      const cursorRow = screen.getByRole("listitem", {
+        name: /Cursor Pro #1/i,
+      });
+      expect(cursorRow).toBeInTheDocument();
+      expect(within(cursorRow).getByText(/2d 14h Weekly/i)).toBeInTheDocument();
     });
 
     // 6. Edit & verify manual cooling period persisted, then delete the account
@@ -75,6 +85,8 @@ describe("TokenTray App integration", () => {
     const editDialog = await screen.findByRole("dialog", { name: /Edit Account/i });
     expect(within(editDialog).getByLabelText(/Session cooldown hours/i)).toHaveValue(3);
     expect(within(editDialog).getByLabelText(/Session cooldown minutes/i)).toHaveValue(30);
+    expect(within(editDialog).getByLabelText(/Weekly cap days/i)).toHaveValue(2);
+    expect(within(editDialog).getByLabelText(/Weekly cap hours/i)).toHaveValue(14);
     fireEvent.click(within(editDialog).getByRole("button", { name: /Delete/i }));
     fireEvent.click(within(editDialog).getByRole("button", { name: /Confirm Delete/i }));
 

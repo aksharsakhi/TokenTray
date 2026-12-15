@@ -1,12 +1,31 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createDemoAccounts, getPreset } from "../utils/presets";
+import { createDemoAccounts, getPreset, PROVIDERS } from "../utils/presets";
 import { loadAppData, normalizeLoadedData, saveAppData } from "../utils/storage";
+import { formatWindowDurationBadge, getWeeklyDurationMinutes } from "../utils/time";
 
 describe("plan presets and demo accounts", () => {
-  it("configures researched session defaults and weekly-only tiers accurately", () => {
+  it("supports all 10 providers with researched defaults and weekly/monthly caps", () => {
+    expect(PROVIDERS).toHaveLength(10);
+    expect(PROVIDERS).toContain("Cursor");
+    expect(PROVIDERS).toContain("Perplexity");
+    expect(PROVIDERS).toContain("Grok");
+    expect(PROVIDERS).toContain("GitHub Copilot");
+    expect(PROVIDERS).toContain("DeepSeek");
+    expect(PROVIDERS).toContain("Windsurf");
+
     const geminiPro = getPreset("Gemini", "AI Pro");
     expect(geminiPro?.sessionEnabled).toBe(true);
     expect(geminiPro?.sessionDurationMinutes).toBe(300);
+    expect(geminiPro?.weeklyDurationMinutes).toBe(7 * 1440);
+
+    const cursorPro = getPreset("Cursor", "Pro");
+    expect(cursorPro?.sessionEnabled).toBe(true);
+    expect(cursorPro?.weeklyDurationMinutes).toBe(30 * 1440);
+
+    const grokSuper = getPreset("Grok", "SuperGrok");
+    expect(grokSuper?.sessionEnabled).toBe(true);
+    expect(grokSuper?.sessionDurationMinutes).toBe(120);
+    expect(grokSuper?.weeklyEnabled).toBe(true);
 
     const aiStudio = getPreset("Gemini", "AI Studio");
     expect(aiStudio?.sessionEnabled).toBe(true);
@@ -27,6 +46,29 @@ describe("plan presets and demo accounts", () => {
     const gptTeam = getPreset("ChatGPT / Codex", "Team");
     expect(gptTeam?.sessionEnabled).toBe(true);
     expect(gptTeam?.sessionDurationMinutes).toBe(180);
+  });
+
+  it("formats and normalizes days + hours weekly limits accurately", () => {
+    const mins = 2 * 1440 + 14 * 60;
+    expect(formatWindowDurationBadge(mins)).toBe("2d 14h");
+    expect(formatWindowDurationBadge(7 * 1440)).toBe("7d");
+
+    const normalized = normalizeLoadedData({
+      accounts: [
+        {
+          label: "Legacy 5d",
+          provider: "Gemini",
+          weeklyWindow: { enabled: true, durationDays: 5 },
+        },
+        {
+          label: "Exact 2d 14h",
+          provider: "Gemini",
+          weeklyWindow: { enabled: true, durationMinutes: mins },
+        },
+      ],
+    });
+    expect(getWeeklyDurationMinutes(normalized.accounts[0])).toBe(5 * 1440);
+    expect(getWeeklyDurationMinutes(normalized.accounts[1])).toBe(mins);
   });
 
   it("generates the 9 realistic demo accounts", () => {

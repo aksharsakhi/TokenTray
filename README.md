@@ -8,24 +8,22 @@
 
 ## Why TokenTray?
 
-If you juggle multiple AI plans—such as Gemini AI Pro/Free accounts across Chrome/Arc profiles, Claude Pro/Max, ChatGPT / Codex, or custom API tools—hitting a 5-hour rolling window or weekly cap forces you to guess when each account unlocks. TokenTray sits quietly in your macOS Menu Bar or Windows System Tray, counts down every active cooldown with `tabular-nums` precision, and sends a native OS notification the moment an account becomes **Ready** again.
+If you juggle multiple AI plans—such as Gemini AI Pro/Free accounts, Claude Pro/Max, ChatGPT / Codex, Cursor, Perplexity, Grok, GitHub Copilot, DeepSeek, Windsurf, or custom API tools—hitting a 5-hour rolling window or multi-day/hour weekly cap forces you to guess when each account unlocks. TokenTray sits quietly in your macOS Menu Bar or Windows System Tray, counts down every active cooldown with `tabular-nums` precision, and sends a native OS notification the moment an account becomes **Ready** again.
 
 ## Highlights
 
+- **10 Built-In AI Providers & 29 Plan Tiers:** Presets and custom vector logos for **Gemini**, **Claude**, **ChatGPT / Codex**, **Cursor**, **Perplexity**, **Grok**, **GitHub Copilot**, **DeepSeek**, **Windsurf**, and **Custom** — with manual hour/minute and day/hour editing.
 - **Zero Login & 100% Offline:** No sign-up, no account sync, no telemetry, and **never stores passwords**. All data is persisted locally in `tokentray-data.json`.
 - **Native System Tray / macOS Menu Bar:** Live quick-status menu showing how many accounts are Ready, Cooling Down / Weekly Cap counts, and the shortest upcoming reset timer.
 - **Native OS Notifications:** Alerts once per reset the second a cooled-down account becomes available again.
-- **Apple-Inspired Design:** Clean Light Mode and Dark Mode (follows OS theme with manual toggle), crisp hairline borders, zero chart bloat, and status indicators paired with clear text labels:
+- **Pitch-Black OLED & Crisp Light Modes:** Spacious Two-Tier Dual-Limit cards (`#000000` Pitch-Black dark theme by default + Light Mode), crisp 1px borders, seamless window dragging, Reset Calendar view, and status indicators:
   - **Green** — Ready
   - **Blue** — In Use
-  - **Amber** — Cooling Down (5h/session limit)
-  - **Red** — Weekly Cap Hit
-- **Smart Auto-Sorting:** `In Use` → `Ready` → `Cooling Down` (soonest reset first) → `Weekly Cap Hit`.
-- **One-Click "Limit Hit" Popover:**
-  1. **Default Window** (`Start 5h cooldown` in 1 click)
-  2. **Exact Reset Time or Duration** (type `"4:30 PM"`, `"16:30"`, `"2h 15m"`, or pick a date/time)
-  3. **Weekly Limit Hit** (`+7d` or custom reset timestamp)
-- **Quick Switching & Backup:** Prominent browser/CLI `profileHint` badges (`Arc Work`, `Chrome Profile 3`, `CLI`), 1-click email/label copy, JSON export/import, and 1-click Demo Accounts (3 Gemini AI Pro, 4 Gemini Free, 1 Codex, 1 Claude Pro).
+  - **Amber** — Cooling Down (Session limit)
+  - **Red** — Weekly / Long Cap Hit
+- **Smart Auto-Sorting:** `In Use` → `Ready` → `Cooling Down` (soonest reset first) → `Weekly / Long Cap Hit`.
+- **One-Click "Limit Hit" Popover:** Switch between **Session** and **Weekly / Long**, or type natural reset expressions like `"4:30 PM"`, `"2h 15m"`, `"2d 14h"`, or pick an exact date/time.
+- **Quick Switching & Backup:** Prominent browser/CLI `profileHint` badges (`Arc Work`, `Chrome Profile 3`, `CLI`), 1-click email/label copy, JSON export/import, and 1-click Demo Accounts so you can test immediately.
 
 ---
 

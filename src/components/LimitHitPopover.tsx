@@ -4,6 +4,8 @@ import { Account } from "../types/account";
 import {
   formatCompactDuration,
   formatResetClockTime,
+  formatWindowDurationBadge,
+  getWeeklyDurationMinutes,
   parseFlexibleResetInput,
   toDatetimeLocalValue,
 } from "../utils/time";
@@ -26,21 +28,32 @@ export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
   const popoverRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const weeklyDurationMinutes = getWeeklyDurationMinutes(account);
+  const weeklyBadge = formatWindowDurationBadge(weeklyDurationMinutes);
+  const defaultTarget = account.sessionWindow.enabled ? "session" : "weekly";
+
+  const [targetKind, setTargetKind] = useState<"session" | "weekly">(
+    defaultTarget
+  );
   const [quickInput, setQuickInput] = useState("");
   const [useDateTimePicker, setUseDateTimePicker] = useState(false);
-  const weeklyDays = account.weeklyWindow.durationDays ?? 7;
 
   const [exactDateTime, setExactDateTime] = useState(() =>
     toDatetimeLocalValue(
-      new Date(Date.now() + account.sessionWindow.durationMinutes * 60_000)
+      new Date(
+        Date.now() +
+          (defaultTarget === "session"
+            ? account.sessionWindow.durationMinutes
+            : weeklyDurationMinutes) *
+            60_000
+      )
     )
   );
   const [weeklyDateTime, setWeeklyDateTime] = useState(() =>
-    toDatetimeLocalValue(new Date(Date.now() + weeklyDays * 86_400_000))
+    toDatetimeLocalValue(new Date(Date.now() + weeklyDurationMinutes * 60_000))
   );
   const [showWeeklyPicker, setShowWeeklyPicker] = useState(false);
 
-  // Close on Escape or outside click
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -65,30 +78,40 @@ export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
     inputRef.current?.focus();
   }, []);
 
+  const handleTargetChange = (next: "session" | "weekly") => {
+    setTargetKind(next);
+    const mins =
+      next === "session"
+        ? account.sessionWindow.durationMinutes
+        : weeklyDurationMinutes;
+    setExactDateTime(toDatetimeLocalValue(new Date(Date.now() + mins * 60_000)));
+  };
+
   const parsedQuick = useMemo(
     () => parseFlexibleResetInput(quickInput, Date.now()),
     [quickInput]
   );
 
-  const defaultDurationLabel = useMemo(() => {
-    const mins = account.sessionWindow.durationMinutes;
-    if (mins % 60 === 0) return `${mins / 60}h`;
-    const h = Math.floor(mins / 60);
-    const m = mins % 60;
-    return h > 0 ? `${h}h ${m}m` : `${m}m`;
-  }, [account.sessionWindow.durationMinutes]);
+  const sessionDurationLabel = useMemo(
+    () => formatWindowDurationBadge(account.sessionWindow.durationMinutes),
+    [account.sessionWindow.durationMinutes]
+  );
 
-  const handleDefaultClick = () => {
-    if (account.sessionWindow.enabled) {
-      const target = new Date(
-        Date.now() + account.sessionWindow.durationMinutes * 60_000
-      );
-      onStartSessionCooldown(target);
+  const applyTargetDate = (date: Date) => {
+    if (targetKind === "session") {
+      onStartSessionCooldown(date);
     } else {
-      const target = new Date(Date.now() + weeklyDays * 86_400_000);
-      onStartWeeklyCooldown(target);
+      onStartWeeklyCooldown(date);
     }
     onClose();
+  };
+
+  const handleDefaultClick = () => {
+    const mins =
+      targetKind === "session"
+        ? account.sessionWindow.durationMinutes
+        : weeklyDurationMinutes;
+    applyTargetDate(new Date(Date.now() + mins * 60_000));
   };
 
   const handleQuickSubmit = (e: React.FormEvent) => {
@@ -96,28 +119,17 @@ export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
     if (useDateTimePicker) {
       const parsed = new Date(exactDateTime);
       if (!Number.isNaN(parsed.getTime()) && parsed.getTime() > Date.now()) {
-        if (account.sessionWindow.enabled) {
-          onStartSessionCooldown(parsed);
-        } else {
-          onStartWeeklyCooldown(parsed);
-        }
-        onClose();
+        applyTargetDate(parsed);
       }
       return;
     }
-
     if (parsedQuick) {
-      if (account.sessionWindow.enabled) {
-        onStartSessionCooldown(parsedQuick.date);
-      } else {
-        onStartWeeklyCooldown(parsedQuick.date);
-      }
-      onClose();
+      applyTargetDate(parsedQuick.date);
     }
   };
 
   const handleWeeklyQuick = () => {
-    const target = new Date(Date.now() + weeklyDays * 86_400_000);
+    const target = new Date(Date.now() + weeklyDurationMinutes * 60_000);
     onStartWeeklyCooldown(target);
     onClose();
   };
@@ -141,9 +153,9 @@ export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
       ref={popoverRef}
       role="dialog"
       aria-label={`Set limit cooldown for ${account.label}`}
-      className={`apple-popover absolute right-0 ${positionClass} w-[296px] rounded-[12px] p-3 z-30`}
+      className={`apple-popover no-drag absolute right-0 ${positionClass} w-[308px] rounded-[12px] p-3 z-30`}
     >
-      <div className="flex items-center justify-between mb-2.5">
+      <div className="flex items-center justify-between mb-2">
         <span className="text-[12px] font-semibold text-[var(--text-primary)]">
           Mark Limit Hit
         </span>
@@ -157,18 +169,60 @@ export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
         </button>
       </div>
 
+      {/* Window selector: allows applying days + hours to Weekly / Long as well as Session */}
+      <div
+        className="grid grid-cols-2 gap-1 p-1 rounded-[8px] mb-2.5"
+        style={{ backgroundColor: "var(--bg-segment)" }}
+      >
+        <button
+          type="button"
+          onClick={() => handleTargetChange("session")}
+          className={`apple-press py-1 px-2 rounded-[6px] text-[11px] font-medium cursor-pointer ${
+            targetKind === "session"
+              ? "text-[var(--text-primary)] shadow-xs"
+              : "text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+          }`}
+          style={
+            targetKind === "session"
+              ? { backgroundColor: "var(--bg-segment-active)" }
+              : undefined
+          }
+        >
+          Session ({sessionDurationLabel})
+        </button>
+        <button
+          type="button"
+          onClick={() => handleTargetChange("weekly")}
+          className={`apple-press py-1 px-2 rounded-[6px] text-[11px] font-medium cursor-pointer ${
+            targetKind === "weekly"
+              ? "text-[var(--text-primary)] shadow-xs"
+              : "text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+          }`}
+          style={
+            targetKind === "weekly"
+              ? { backgroundColor: "var(--bg-segment-active)" }
+              : undefined
+          }
+        >
+          Weekly / Long ({weeklyBadge})
+        </button>
+      </div>
+
       {/* Option 1: 1-Click Default Window */}
       <button
         type="button"
         onClick={handleDefaultClick}
         className="apple-press w-full flex items-center justify-between px-3 py-2 rounded-[8px] text-[12px] font-medium text-white cursor-pointer mb-2.5"
-        style={{ backgroundColor: "var(--accent)" }}
+        style={{
+          backgroundColor:
+            targetKind === "weekly" ? "var(--status-weekly-dot)" : "var(--accent)",
+        }}
       >
         <span className="flex items-center gap-1.5">
           <Clock className="w-3.5 h-3.5" />
-          {account.sessionWindow.enabled
-            ? `Start ${defaultDurationLabel} cooldown`
-            : `Start ${weeklyDays}d weekly cooldown`}
+          {targetKind === "session"
+            ? `Start ${sessionDurationLabel} cooldown`
+            : `Start ${weeklyBadge} weekly cooldown`}
         </span>
         <span className="text-[11px] opacity-85">1-click</span>
       </button>
@@ -184,7 +238,9 @@ export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
             htmlFor={`quick-reset-${account.id}`}
             className="text-[11px] font-medium text-[var(--text-secondary)]"
           >
-            Exact Reset Time / Duration
+            {targetKind === "weekly"
+              ? "Days & Hours / Exact Date"
+              : "Exact Reset Time / Duration"}
           </label>
           <button
             type="button"
@@ -205,7 +261,11 @@ export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
                 type="text"
                 value={quickInput}
                 onChange={(e) => setQuickInput(e.target.value)}
-                placeholder="e.g. 4:30 PM or 2h 15m"
+                placeholder={
+                  targetKind === "weekly"
+                    ? "e.g. 2d 14h or Dec 22 4:30 PM"
+                    : "e.g. 4:30 PM or 2h 15m"
+                }
                 className="flex-1 min-w-0 px-2.5 py-1.5 rounded-[7px] text-[12px] border border-[var(--border-strong)] bg-[var(--bg-input)] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] select-text"
               />
               <button
@@ -219,10 +279,19 @@ export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
             <div className="mt-1.5 text-[11px] min-h-[16px]">
               {quickInput.trim() === "" ? (
                 <span className="text-[var(--text-tertiary)]">
-                  Try “6:45 PM”, “16:30”, or “2h 15m”
+                  {targetKind === "weekly"
+                    ? "Supports “2d 14h”, “3d 6h”, or “Dec 20 5pm”"
+                    : "Try “6:45 PM”, “16:30”, “2h 15m”, or “2d 14h”"}
                 </span>
               ) : parsedQuick ? (
-                <span style={{ color: "var(--status-cooling)" }}>
+                <span
+                  style={{
+                    color:
+                      targetKind === "weekly"
+                        ? "var(--status-weekly)"
+                        : "var(--status-cooling)",
+                  }}
+                >
                   {formatResetClockTime(parsedQuick.date.toISOString())} · in{" "}
                   {formatCompactDuration(
                     parsedQuick.date.getTime() - Date.now()
@@ -230,7 +299,7 @@ export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
                 </span>
               ) : (
                 <span style={{ color: "var(--status-weekly)" }}>
-                  Enter a time (4:30 PM) or duration (2h 15m)
+                  Enter time (4:30 PM) or duration (2h 15m / 2d 14h)
                 </span>
               )}
             </div>
@@ -253,70 +322,69 @@ export const LimitHitPopover: React.FC<LimitHitPopoverProps> = ({
         )}
       </form>
 
-      {/* Option 3: Weekly Limit Hit */}
-      <div className="pt-1 border-t border-[var(--border-hairline)]">
-        {!showWeeklyPicker ? (
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handleWeeklyQuick}
-              className="apple-press flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-[8px] text-[12px] font-medium cursor-pointer"
-              style={{
-                backgroundColor: "var(--status-weekly-bg)",
-                color: "var(--status-weekly)",
-              }}
-            >
-              <ShieldAlert className="w-3.5 h-3.5" />
-              Weekly Limit Hit (+{weeklyDays}d)
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowWeeklyPicker(true)}
-              title="Pick weekly reset date"
-              aria-label="Pick weekly reset date"
-              className="apple-press px-2 py-1.5 rounded-[8px] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
-            >
-              <CalendarClock className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        ) : (
-          <form onSubmit={handleWeeklyCustomSubmit} className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between">
-              <span
-                className="text-[11px] font-medium"
-                style={{ color: "var(--status-weekly)" }}
-              >
-                Weekly Reset Date & Time
-              </span>
+      {/* Option 3: Instant Weekly Limit Hit Shortcut */}
+      {targetKind === "session" && (
+        <div className="pt-1 border-t border-[var(--border-hairline)]">
+          {!showWeeklyPicker ? (
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setShowWeeklyPicker(false)}
-                className="text-[11px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
-              >
-                Back
-              </button>
-            </div>
-            <div className="flex gap-1.5">
-              <input
-                type="datetime-local"
-                value={weeklyDateTime}
-                onChange={(e) => setWeeklyDateTime(e.target.value)}
-                className="flex-1 min-w-0 px-2 py-1 rounded-[7px] text-[11px] border border-[var(--border-strong)] bg-[var(--bg-input)] text-[var(--text-primary)]"
-              />
-              <button
-                type="submit"
-                className="apple-press px-2.5 py-1 rounded-[7px] text-[12px] font-medium cursor-pointer"
+                onClick={handleWeeklyQuick}
+                className="apple-press flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-[8px] text-[12px] font-medium cursor-pointer"
                 style={{
                   backgroundColor: "var(--status-weekly-bg)",
                   color: "var(--status-weekly)",
                 }}
               >
-                Set
+                <ShieldAlert className="w-3.5 h-3.5" />
+                Weekly Limit Hit (+{weeklyBadge})
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowWeeklyPicker(true)}
+                title="Pick weekly reset date"
+                aria-label="Pick weekly reset date"
+                className="apple-press px-2 py-1.5 rounded-[8px] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
+              >
+                <CalendarClock className="w-3.5 h-3.5" />
               </button>
             </div>
-          </form>
-        )}
-      </div>
+          ) : (
+            <form onSubmit={handleWeeklyCustomSubmit} className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between">
+                <span
+                  className="text-[11px] font-medium"
+                  style={{ color: "var(--status-weekly)" }}
+                >
+                  Weekly Reset Date & Time
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowWeeklyPicker(false)}
+                  className="text-[11px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  Back
+                </button>
+              </div>
+              <div className="flex gap-1.5">
+                <input
+                  type="datetime-local"
+                  value={weeklyDateTime}
+                  onChange={(e) => setWeeklyDateTime(e.target.value)}
+                  className="flex-1 min-w-0 px-2 py-1 rounded-[7px] text-[11.5px] border border-[var(--border-strong)] bg-[var(--bg-input)] text-[var(--text-primary)]"
+                />
+                <button
+                  type="submit"
+                  className="apple-press px-2.5 py-1 rounded-[7px] text-[12px] font-medium text-white cursor-pointer"
+                  style={{ backgroundColor: "var(--status-weekly-dot)" }}
+                >
+                  Set
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
     </div>
   );
 };

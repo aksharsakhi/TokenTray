@@ -1,4 +1,14 @@
-export type Provider = "Gemini" | "Claude" | "ChatGPT / Codex" | "Custom";
+export type Provider =
+  | "Gemini"
+  | "Claude"
+  | "ChatGPT / Codex"
+  | "Cursor"
+  | "Perplexity"
+  | "Grok"
+  | "GitHub Copilot"
+  | "DeepSeek"
+  | "Windsurf"
+  | "Custom";
 
 export type AccountStatus = "in_use" | "ready" | "cooling_down" | "weekly_cap";
 
@@ -13,6 +23,9 @@ export interface SessionWindow {
 
 export interface WeeklyWindow {
   enabled: boolean;
+  /** Total duration in minutes (supports days + hours, e.g. 2d 14h = 3720m, 7d = 10080m) */
+  durationMinutes?: number;
+  /** Legacy fallback in days */
   durationDays?: number;
   startedAt?: string | null;
   resetAt: string | null;
@@ -51,6 +64,7 @@ export interface PlanPreset {
   sessionEnabled: boolean;
   sessionDurationMinutes: number;
   weeklyEnabled: boolean;
-  weeklyDurationDays: number;
+  /** Default weekly/long cap duration in minutes (e.g. 7d = 10080, 30d = 43200) */
+  weeklyDurationMinutes: number;
   description: string;
 }
