@@ -1,34 +1,45 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-finish="midnight" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>TokenTray — Native AI Quota &amp; Cooldown Tracker for macOS &amp; Windows</title>
     <meta
       name="description"
-      content="An offline-first macOS Menu Bar and Windows System Tray tracker for Gemini, Claude, ChatGPT / Codex, and custom AI cooldowns. Zero login, zero passwords, 100% local JSON."
+      content="An offline-first macOS Menu Bar and Windows System Tray tracker for Gemini, Claude, ChatGPT / Codex, and custom AI cooldowns. Dual 5h &amp; 7d limits, Reset Calendar, zero login, 100% local JSON."
     />
     <meta property="og:title" content="TokenTray — Know when every AI account resets." />
     <meta
       property="og:description"
-      content="Offline-first native macOS Menu Bar and Windows System Tray utility for tracking AI cooldowns across accounts and browser profiles."
+      content="Offline-first native macOS Menu Bar and Windows System Tray utility with Dual Limits and Reset Calendar."
     />
     <link rel="icon" type="image/png" href="./icon.png" />
     <link rel="stylesheet" href="./styles.css" />
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem("tokentray_site_theme");
-          if (saved !== "light") {
-            document.documentElement.classList.add("dark");
+          var finish = localStorage.getItem("tokentray_site_finish");
+          var legacy = localStorage.getItem("tokentray_site_theme");
+          if (!finish && legacy === "light") finish = "arctic";
+          if (finish !== "midnight" && finish !== "cobalt" && finish !== "obsidian" && finish !== "arctic") {
+            finish = "midnight";
           }
+          document.documentElement.setAttribute("data-finish", finish);
+          document.documentElement.classList.toggle("dark", finish !== "arctic");
         } catch (e) {
+          document.documentElement.setAttribute("data-finish", "midnight");
           document.documentElement.classList.add("dark");
         }
       })();
     </script>
   </head>
   <body>
+    <!-- GPU-Only Scroll-Reactive Ambient Backdrop -->
+    <div class="ambient-backdrop" aria-hidden="true">
+      <div class="ambient-orb ambient-orb-primary" id="ambientOrbPrimary"></div>
+      <div class="ambient-orb ambient-orb-secondary" id="ambientOrbSecondary"></div>
+    </div>
+
     <!-- Shared SVG gradient defs for Gemini icon so dynamic filtering never breaks references -->
     <svg aria-hidden="true" width="0" height="0" style="position: absolute; pointer-events: none">
       <defs>
@@ -63,7 +74,7 @@
             id="themeToggle"
             class="icon-btn tactile"
             aria-label="Toggle light or dark appearance"
-            title="Switch appearance"
+            title="Switch Light / Dark finish"
           >
             <svg id="themeToggleIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="4" />
@@ -76,9 +87,16 @@
     </header>
 
     <main>
-      <!-- 2. Editorial Hero -->
+      <!-- 2. Monumental Apple.com Editorial Hero -->
       <section id="overview" class="hero">
         <div class="container">
+          <div class="hero-emblem-wrap" aria-hidden="true">
+            <div class="hero-emblem-glow"></div>
+            <div class="hero-emblem-shell">
+              <img src="./icon.png" alt="" width="70" height="70" />
+            </div>
+          </div>
+
           <a
             id="heroVersionPill"
             href="https://github.com/aksharsakhi/TokenTray/releases/latest"
@@ -86,13 +104,13 @@
             rel="noreferrer"
             class="version-pill tactile"
           >
-            <span class="version-tag" id="heroVersionTag">v0.2.0</span>
-            <span>macOS Universal &amp; Windows x64</span>
+            <span class="version-tag" id="heroVersionTag">v0.3.0</span>
+            <span>Dual Limits · Reset Calendar · macOS &amp; Windows</span>
           </a>
 
-          <h1>Know when every AI account resets.</h1>
+          <h1>Know when every <span class="hero-accent-text">AI account</span> resets.</h1>
           <p class="hero-sub">
-            A quiet, offline-first macOS Menu Bar and Windows System Tray tracker for Gemini, Claude, ChatGPT / Codex, and custom AI cooldowns. Track limits across browser profiles without ever logging in.
+            A quiet, offline-first macOS Menu Bar and Windows System Tray tracker for Gemini, Claude, ChatGPT / Codex, and custom timers. Track 5-hour windows, 7-day caps, and profile hints without ever logging in.
           </p>
 
           <div class="cta-row" id="heroCtaRow">
@@ -125,524 +143,566 @@
             </a>
           </div>
 
+          <!-- Apple Hardware-Style Dynamic Finish Picker -->
+          <div>
+            <div class="finish-bar" id="heroFinishSwitcher" role="radiogroup" aria-label="Choose dynamic finish">
+              <span class="finish-label">Finish: <strong id="activeFinishName">Midnight Navy</strong></span>
+              <div class="finish-dots">
+                <button type="button" class="finish-dot active tactile" data-finish="midnight" role="radio" aria-checked="true" aria-label="Midnight Navy" title="Midnight Navy"></button>
+                <button type="button" class="finish-dot tactile" data-finish="cobalt" role="radio" aria-checked="false" aria-label="Deep Cobalt" title="Deep Cobalt"></button>
+                <button type="button" class="finish-dot tactile" data-finish="obsidian" role="radio" aria-checked="false" aria-label="Obsidian" title="Obsidian"></button>
+                <button type="button" class="finish-dot tactile" data-finish="arctic" role="radio" aria-checked="false" aria-label="Arctic Light" title="Arctic Light"></button>
+              </div>
+            </div>
+          </div>
+
           <div class="trust-line" id="heroTrustLine">
             No login · No passwords · 2.5 MB – 7.6 MB native installers · Tauri v2 + Rust · MIT License
           </div>
         </div>
       </section>
 
-      <!-- 3. Live Interactive macOS Desktop Stage -->
+      <!-- 3. Full-Bleed Live Interactive macOS Desktop Stage -->
       <section id="stage" class="stage-section" aria-label="Interactive TokenTray desktop demo">
         <div class="container">
-          <div class="desktop-stage" id="desktopStage">
-            <!-- Authentic macOS Menu Bar Strip -->
-            <div class="macos-menubar" role="region" aria-label="Simulated macOS Menu Bar">
-              <div class="menubar-left">
-                <span class="menubar-app-name">TokenTray</span>
-                <div class="menubar-menus" aria-hidden="true">
-                  <span>File</span>
-                  <span>Edit</span>
-                  <span>View</span>
-                  <span>Window</span>
+          <div class="stage-shell" id="stageShell" data-provider-aura="All">
+            <div class="stage-aura" id="stageAura" aria-hidden="true"></div>
+
+            <div class="desktop-stage" id="desktopStage">
+              <!-- Authentic macOS Menu Bar Strip -->
+              <div class="macos-menubar" role="region" aria-label="Simulated macOS Menu Bar">
+                <div class="menubar-left">
+                  <span class="menubar-app-name">TokenTray</span>
+                  <div class="menubar-menus" aria-hidden="true">
+                    <span>File</span>
+                    <span>Edit</span>
+                    <span>View</span>
+                    <span>Window</span>
+                  </div>
+                </div>
+
+                <div class="menubar-right">
+                  <button
+                    type="button"
+                    id="trayTrigger"
+                    class="menubar-tray-trigger tactile"
+                    aria-expanded="false"
+                    aria-controls="trayDropdown"
+                    aria-label="Open TokenTray menu bar status"
+                    title="TokenTray Menu Bar Extra"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9" />
+                      <polyline points="12 7 12 12 15.5 14" />
+                    </svg>
+                    <span class="mono" id="trayBadgeCount">4</span>
+                  </button>
+
+                  <div class="menubar-status-icons" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+                      <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+                      <line x1="12" y1="20" x2="12.01" y2="20" />
+                    </svg>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="4" y1="9" x2="20" y2="9" />
+                      <line x1="4" y1="15" x2="20" y2="15" />
+                      <circle cx="9" cy="9" r="2" fill="currentColor" />
+                      <circle cx="15" cy="15" r="2" fill="currentColor" />
+                    </svg>
+                  </div>
+
+                  <span class="menubar-clock tabular" id="menubarClock">Mon 9:41 AM</span>
+
+                  <!-- TokenTray Quick-Status Menu Bar Dropdown -->
+                  <div
+                    id="trayDropdown"
+                    class="tray-dropdown"
+                    role="menu"
+                    aria-label="TokenTray quick status menu"
+                  >
+                    <div class="tray-dd-stat strong" id="trayReadyLine">Ready: 4 accounts (1 in use)</div>
+                    <div class="tray-dd-stat" id="trayCoolingLine">Cooling Down: 2</div>
+                    <div class="tray-dd-stat" id="trayNextLine">Next Reset: Claude Pro in 24m 10s</div>
+                    <div class="tray-dd-sep" role="separator"></div>
+                    <button type="button" class="tray-dd-btn tactile" id="trayOpenBtn" role="menuitem">
+                      <span>Open TokenTray</span>
+                      <span class="mono" style="font-size: 11px; color: var(--text-tertiary)">Show All</span>
+                    </button>
+                    <button type="button" class="tray-dd-btn tactile" id="trayAddBtn" role="menuitem">
+                      <span>Add Account…</span>
+                      <span class="mono" style="font-size: 11px; color: var(--text-tertiary)">⌘N</span>
+                    </button>
+                    <button type="button" class="tray-dd-btn tactile" id="trayThemeBtn" role="menuitem">
+                      <span>Cycle Appearance</span>
+                      <span class="mono" style="font-size: 11px; color: var(--text-tertiary)">⇧⌘T</span>
+                    </button>
+                    <button type="button" class="tray-dd-btn tactile" id="trayNotifyBtn" role="menuitem">
+                      <span>Send Test Notification</span>
+                      <span class="mono" style="font-size: 11px; color: var(--text-tertiary)">OS Alert</span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
-              <div class="menubar-right">
-                <button
-                  type="button"
-                  id="trayTrigger"
-                  class="menubar-tray-trigger tactile"
-                  aria-expanded="false"
-                  aria-controls="trayDropdown"
-                  aria-label="Open TokenTray menu bar status"
-                  title="TokenTray Menu Bar Extra"
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9" />
-                    <polyline points="12 7 12 12 15.5 14" />
-                  </svg>
-                  <span class="mono" id="trayBadgeCount">4</span>
-                </button>
+              <!-- Native macOS Notification Toast Host -->
+              <div class="os-toast-host" id="osToastHost" aria-live="polite"></div>
 
-                <div class="menubar-status-icons" aria-hidden="true">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M5 12.55a11 11 0 0 1 14.08 0" />
-                    <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
-                    <line x1="12" y1="20" x2="12.01" y2="20" />
-                  </svg>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="4" y1="9" x2="20" y2="9" />
-                    <line x1="4" y1="15" x2="20" y2="15" />
-                    <circle cx="9" cy="9" r="2" fill="currentColor" />
-                    <circle cx="15" cy="15" r="2" fill="currentColor" />
-                  </svg>
-                </div>
+              <!-- Stage Window Area -->
+              <div class="stage-canvas">
+                <div class="mac-window" id="macWindow">
+                  <!-- Native macOS Split-View Sidebar -->
+                  <aside class="mac-sidebar" id="macSidebar" aria-label="Account views and providers">
+                    <div class="traffic-lights" aria-hidden="true">
+                      <span class="tl tl-red"></span>
+                      <span class="tl tl-yellow"></span>
+                      <span class="tl tl-green"></span>
+                    </div>
 
-                <span class="menubar-clock tabular" id="menubarClock">Mon 9:41 AM</span>
-
-                <!-- TokenTray Quick-Status Menu Bar Dropdown -->
-                <div
-                  id="trayDropdown"
-                  class="tray-dropdown"
-                  role="menu"
-                  aria-label="TokenTray quick status menu"
-                >
-                  <div class="tray-dd-stat strong" id="trayReadyLine">Ready: 4 accounts (1 in use)</div>
-                  <div class="tray-dd-stat" id="trayCoolingLine">Cooling Down: 2</div>
-                  <div class="tray-dd-stat" id="trayNextLine">Next Reset: Claude Pro in 24m 10s</div>
-                  <div class="tray-dd-sep" role="separator"></div>
-                  <button type="button" class="tray-dd-btn tactile" id="trayOpenBtn" role="menuitem">
-                    <span>Open TokenTray</span>
-                    <span class="mono" style="font-size: 11px; color: var(--text-tertiary)">Show All</span>
-                  </button>
-                  <button type="button" class="tray-dd-btn tactile" id="trayAddBtn" role="menuitem">
-                    <span>Add Account…</span>
-                    <span class="mono" style="font-size: 11px; color: var(--text-tertiary)">⌘N</span>
-                  </button>
-                  <button type="button" class="tray-dd-btn tactile" id="trayThemeBtn" role="menuitem">
-                    <span>Cycle Appearance</span>
-                    <span class="mono" style="font-size: 11px; color: var(--text-tertiary)">⇧⌘T</span>
-                  </button>
-                  <button type="button" class="tray-dd-btn tactile" id="trayNotifyBtn" role="menuitem">
-                    <span>Send Test Notification</span>
-                    <span class="mono" style="font-size: 11px; color: var(--text-tertiary)">OS Alert</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Native macOS Notification Toast Host -->
-            <div class="os-toast-host" id="osToastHost" aria-live="polite"></div>
-
-            <!-- Stage Window Area -->
-            <div class="stage-canvas">
-              <div class="mac-window" id="macWindow">
-                <!-- Native macOS Split-View Sidebar -->
-                <aside class="mac-sidebar" id="macSidebar" aria-label="Account views and providers">
-                  <div class="traffic-lights" aria-hidden="true">
-                    <span class="tl tl-red"></span>
-                    <span class="tl tl-yellow"></span>
-                    <span class="tl tl-green"></span>
-                  </div>
-
-                  <div class="sb-scroll">
-                    <div>
-                      <div class="sb-heading">Overview</div>
-                      <div class="sb-list" role="tablist" aria-label="Overview filters">
-                        <button type="button" class="sb-item tactile active" data-view="all" role="tab" aria-selected="true">
-                          <span class="sb-left">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                              <polygon points="12 2 2 7 12 12 22 7 12 2" />
-                              <polyline points="2 17 12 22 22 17" />
-                              <polyline points="2 12 12 17 22 12" />
-                            </svg>
-                            <span>All</span>
-                          </span>
-                          <span class="sb-count" id="sbCountAll">0</span>
-                        </button>
-
-                        <button type="button" class="sb-item tactile" data-view="ready" role="tab" aria-selected="false">
-                          <span class="sb-left">
-                            <span class="sb-dot-wrap" aria-hidden="true">
-                              <span class="status-dot" style="background-color: var(--status-ready-dot)"></span>
+                    <div class="sb-scroll">
+                      <div>
+                        <div class="sb-heading">Overview</div>
+                        <div class="sb-list" role="tablist" aria-label="Overview filters">
+                          <button type="button" class="sb-item tactile active" data-view="all" role="tab" aria-selected="true">
+                            <span class="sb-left">
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                                <polyline points="2 17 12 22 22 17" />
+                                <polyline points="2 12 12 17 22 12" />
+                              </svg>
+                              <span>All</span>
                             </span>
-                            <span>Ready Now</span>
-                          </span>
-                          <span class="sb-count" id="sbCountReady">0</span>
-                        </button>
+                            <span class="sb-count" id="sbCountAll">0</span>
+                          </button>
 
-                        <button type="button" class="sb-item tactile" data-view="cooling" role="tab" aria-selected="false">
-                          <span class="sb-left">
-                            <span class="sb-dot-wrap" aria-hidden="true">
-                              <span class="status-dot" style="background-color: var(--status-cooling-dot)"></span>
+                          <button type="button" class="sb-item tactile" data-view="ready" role="tab" aria-selected="false">
+                            <span class="sb-left">
+                              <span class="sb-dot-wrap" aria-hidden="true">
+                                <span class="status-dot" style="background-color: var(--status-ready-dot)"></span>
+                              </span>
+                              <span>Ready Now</span>
                             </span>
-                            <span>Cooling Down</span>
-                          </span>
-                          <span class="sb-count" id="sbCountCooling">0</span>
-                        </button>
+                            <span class="sb-count" id="sbCountReady">0</span>
+                          </button>
 
-                        <button type="button" class="sb-item tactile" data-view="calendar" role="tab" aria-selected="false">
-                          <span class="sb-left">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                              <line x1="16" y1="2" x2="16" y2="6" />
-                              <line x1="8" y1="2" x2="8" y2="6" />
-                              <line x1="3" y1="10" x2="21" y2="10" />
-                            </svg>
-                            <span>Calendar</span>
-                          </span>
-                          <span class="sb-count" id="sbCountCalendar">0</span>
-                        </button>
+                          <button type="button" class="sb-item tactile" data-view="cooling" role="tab" aria-selected="false">
+                            <span class="sb-left">
+                              <span class="sb-dot-wrap" aria-hidden="true">
+                                <span class="status-dot" style="background-color: var(--status-cooling-dot)"></span>
+                              </span>
+                              <span>Cooling Down</span>
+                            </span>
+                            <span class="sb-count" id="sbCountCooling">0</span>
+                          </button>
+
+                          <button type="button" class="sb-item tactile" data-view="calendar" role="tab" aria-selected="false">
+                            <span class="sb-left">
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                                <line x1="16" y1="2" x2="16" y2="6" />
+                                <line x1="8" y1="2" x2="8" y2="6" />
+                                <line x1="3" y1="10" x2="21" y2="10" />
+                              </svg>
+                              <span>Calendar</span>
+                            </span>
+                            <span class="sb-count" id="sbCountCalendar">0</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div>
+                        <div class="sb-heading">Providers</div>
+                        <div class="sb-list" role="tablist" aria-label="Filter by provider">
+                          <button type="button" class="sb-item tactile" data-provider="Gemini" role="tab" aria-selected="false">
+                            <span class="sb-left">
+                              <span class="sb-icon-slot" data-provider-icon="Gemini"></span>
+                              <span>Gemini</span>
+                            </span>
+                            <span class="sb-count" id="sbCountGemini">0</span>
+                          </button>
+
+                          <button type="button" class="sb-item tactile" data-provider="Claude" role="tab" aria-selected="false">
+                            <span class="sb-left">
+                              <span class="sb-icon-slot" data-provider-icon="Claude"></span>
+                              <span>Claude</span>
+                            </span>
+                            <span class="sb-count" id="sbCountClaude">0</span>
+                          </button>
+
+                          <button type="button" class="sb-item tactile" data-provider="ChatGPT / Codex" role="tab" aria-selected="false">
+                            <span class="sb-left">
+                              <span class="sb-icon-slot" data-provider-icon="ChatGPT / Codex"></span>
+                              <span>ChatGPT / Codex</span>
+                            </span>
+                            <span class="sb-count" id="sbCountCodex">0</span>
+                          </button>
+
+                          <button type="button" class="sb-item tactile" data-provider="Custom" role="tab" aria-selected="false">
+                            <span class="sb-left">
+                              <span class="sb-icon-slot" data-provider-icon="Custom"></span>
+                              <span>Custom</span>
+                            </span>
+                            <span class="sb-count" id="sbCountCustom">0</span>
+                          </button>
+                        </div>
                       </div>
                     </div>
+                  </aside>
 
-                    <div>
-                      <div class="sb-heading">Providers</div>
-                      <div class="sb-list" role="tablist" aria-label="Filter by provider">
-                        <button type="button" class="sb-item tactile" data-provider="Gemini" role="tab" aria-selected="false">
-                          <span class="sb-left">
-                            <span class="sb-icon-slot" data-provider-icon="Gemini"></span>
-                            <span>Gemini</span>
-                          </span>
-                          <span class="sb-count" id="sbCountGemini">0</span>
-                        </button>
-
-                        <button type="button" class="sb-item tactile" data-provider="Claude" role="tab" aria-selected="false">
-                          <span class="sb-left">
-                            <span class="sb-icon-slot" data-provider-icon="Claude"></span>
-                            <span>Claude</span>
-                          </span>
-                          <span class="sb-count" id="sbCountClaude">0</span>
-                        </button>
-
-                        <button type="button" class="sb-item tactile" data-provider="ChatGPT / Codex" role="tab" aria-selected="false">
-                          <span class="sb-left">
-                            <span class="sb-icon-slot" data-provider-icon="ChatGPT / Codex"></span>
-                            <span>ChatGPT / Codex</span>
-                          </span>
-                          <span class="sb-count" id="sbCountCodex">0</span>
-                        </button>
-
-                        <button type="button" class="sb-item tactile" data-provider="Custom" role="tab" aria-selected="false">
-                          <span class="sb-left">
-                            <span class="sb-icon-slot" data-provider-icon="Custom"></span>
-                            <span>Custom</span>
-                          </span>
-                          <span class="sb-count" id="sbCountCustom">0</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </aside>
-
-                <!-- Main Pane -->
-                <div class="mac-main">
-                  <div class="mac-toolbar">
-                    <div class="toolbar-left">
-                      <div class="toolbar-tl-inline" aria-hidden="true">
-                        <span class="tl tl-red"></span>
-                        <span class="tl tl-yellow"></span>
-                        <span class="tl tl-green"></span>
-                      </div>
-                      <button
-                        type="button"
-                        id="sidebarToggleBtn"
-                        class="toolbar-btn tactile"
-                        title="Toggle Sidebar"
-                        aria-label="Toggle Sidebar"
-                      >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <rect x="3" y="3" width="18" height="18" rx="2" />
-                          <line x1="9" y1="3" x2="9" y2="21" />
-                        </svg>
-                      </button>
-                      <h2 class="toolbar-title" id="toolbarTitle">All Accounts</h2>
-                    </div>
-
-                    <div class="toolbar-right">
-                      <div class="search-wrap">
-                        <svg class="search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <circle cx="11" cy="11" r="8" />
-                          <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                        </svg>
-                        <input
-                          type="text"
-                          id="stageSearchInput"
-                          class="search-input"
-                          placeholder="Search"
-                          aria-label="Search accounts in demo"
-                        />
-                        <span class="search-kbd" id="stageSearchKbd">⌘F</span>
+                  <!-- Main Pane -->
+                  <div class="mac-main">
+                    <div class="mac-toolbar">
+                      <div class="toolbar-left">
+                        <div class="toolbar-tl-inline" aria-hidden="true">
+                          <span class="tl tl-red"></span>
+                          <span class="tl tl-yellow"></span>
+                          <span class="tl tl-green"></span>
+                        </div>
                         <button
                           type="button"
-                          id="stageSearchClear"
-                          class="search-clear"
-                          aria-label="Clear search"
-                          hidden
+                          id="sidebarToggleBtn"
+                          class="toolbar-btn tactile"
+                          title="Toggle Sidebar"
+                          aria-label="Toggle Sidebar"
                         >
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <line x1="18" y1="6" x2="6" y2="18" />
-                            <line x1="6" y1="6" x2="18" y2="18" />
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="2" />
+                            <line x1="9" y1="3" x2="9" y2="21" />
                           </svg>
                         </button>
+                        <h2 class="toolbar-title" id="toolbarTitle">All Accounts</h2>
                       </div>
 
-                      <button
-                        type="button"
-                        id="stageThemeBtn"
-                        class="toolbar-btn tactile"
-                        title="Toggle Light/Dark Appearance"
-                        aria-label="Toggle Light or Dark Appearance"
-                      >
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-                        </svg>
-                      </button>
+                      <div class="toolbar-right">
+                        <div class="search-wrap">
+                          <svg class="search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8" />
+                            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                          </svg>
+                          <input
+                            type="text"
+                            id="stageSearchInput"
+                            class="search-input"
+                            placeholder="Search"
+                            aria-label="Search accounts in demo"
+                          />
+                          <span class="search-kbd" id="stageSearchKbd">⌘F</span>
+                          <button
+                            type="button"
+                            id="stageSearchClear"
+                            class="search-clear"
+                            aria-label="Clear search"
+                            hidden
+                          >
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <line x1="18" y1="6" x2="6" y2="18" />
+                              <line x1="6" y1="6" x2="18" y2="18" />
+                            </svg>
+                          </button>
+                        </div>
 
-                      <button
-                        type="button"
-                        id="stageTestAlertBtn"
-                        class="toolbar-btn tactile"
-                        title="Preview OS Reset Notification"
-                        aria-label="Preview OS Reset Notification"
-                      >
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-                          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-                        </svg>
-                      </button>
+                        <button
+                          type="button"
+                          id="stageThemeBtn"
+                          class="toolbar-btn tactile"
+                          title="Toggle Light/Dark Appearance"
+                          aria-label="Toggle Light or Dark Appearance"
+                        >
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                          </svg>
+                        </button>
 
-                      <button
-                        type="button"
-                        id="stageAddBtn"
-                        class="toolbar-add-btn tactile"
-                        aria-label="Add demo AI account"
-                      >
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <line x1="12" y1="5" x2="12" y2="19" />
-                          <line x1="5" y1="12" x2="19" y2="12" />
-                        </svg>
-                        <span class="toolbar-add-label">Add Account</span>
-                      </button>
+                        <button
+                          type="button"
+                          id="stageTestAlertBtn"
+                          class="toolbar-btn tactile"
+                          title="Preview OS Reset Notification"
+                          aria-label="Preview OS Reset Notification"
+                        >
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                          </svg>
+                        </button>
+
+                        <button
+                          type="button"
+                          id="stageAddBtn"
+                          class="toolbar-add-btn tactile"
+                          aria-label="Add demo AI account"
+                        >
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="12" y1="5" x2="12" y2="19" />
+                            <line x1="5" y1="12" x2="19" y2="12" />
+                          </svg>
+                          <span class="toolbar-add-label">Add Account</span>
+                        </button>
+                      </div>
                     </div>
-                  </div>
 
-                  <!-- Mobile Filter Strip (<= 760px) -->
-                  <div class="mobile-filter-bar" id="mobileFilterBar" aria-label="Filter accounts on mobile">
-                    <button type="button" class="mobile-filter-chip active" data-view="all">All</button>
-                    <button type="button" class="mobile-filter-chip" data-view="ready">Ready</button>
-                    <button type="button" class="mobile-filter-chip" data-view="cooling">Cooling</button>
-                    <button type="button" class="mobile-filter-chip" data-provider="Gemini">Gemini</button>
-                    <button type="button" class="mobile-filter-chip" data-provider="Claude">Claude</button>
-                    <button type="button" class="mobile-filter-chip" data-provider="ChatGPT / Codex">Codex</button>
-                    <button type="button" class="mobile-filter-chip" data-provider="Custom">Custom</button>
-                  </div>
+                    <!-- Mobile Filter Strip (<= 760px) -->
+                    <div class="mobile-filter-bar" id="mobileFilterBar" aria-label="Filter accounts on mobile">
+                      <button type="button" class="mobile-filter-chip active" data-view="all">All</button>
+                      <button type="button" class="mobile-filter-chip" data-view="ready">Ready</button>
+                      <button type="button" class="mobile-filter-chip" data-view="cooling">Cooling</button>
+                      <button type="button" class="mobile-filter-chip" data-view="calendar">Calendar</button>
+                      <button type="button" class="mobile-filter-chip" data-provider="Gemini">Gemini</button>
+                      <button type="button" class="mobile-filter-chip" data-provider="Claude">Claude</button>
+                      <button type="button" class="mobile-filter-chip" data-provider="ChatGPT / Codex">Codex</button>
+                      <button type="button" class="mobile-filter-chip" data-provider="Custom">Custom</button>
+                    </div>
 
-                  <!-- App Body -->
-                  <div class="mac-content">
-                    <div class="summary-bar" id="summaryBar" aria-label="Live status summary"></div>
-                    <div id="accountGroups"></div>
+                    <!-- App Body -->
+                    <div class="mac-content">
+                      <div class="summary-bar" id="summaryBar" aria-label="Live status summary"></div>
+                      <div id="accountGroups"></div>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <!-- Interactive Stage Control Strip -->
-            <div class="stage-footer-bar">
-              <span>
-                Live interactive simulation — click the Menu Bar clock, toggle <strong>Use</strong>, open <strong>Limit Hit</strong>, or press <code class="mono">⌘F</code>.
-              </span>
-              <div class="stage-footer-actions">
-                <button type="button" id="simulateResetBtn" class="stage-link-btn tactile">
-                  Simulate Next Reset
-                </button>
-                <button type="button" id="resetDemoBtn" class="stage-link-btn tactile">
-                  Restore Defaults
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 4A. Natural-Time "Limit Hit" Playground + Status Architecture -->
-      <section id="playground" class="section">
-        <div class="container">
-          <div class="section-header">
-            <div class="section-eyebrow">Natural-Time Parser</div>
-            <h2>Type what the chat banner told you.</h2>
-            <p>
-              Paste an exact clock time like <code class="mono">4:30 PM</code>, 24-hour time like <code class="mono">18:45</code>, or a relative duration like <code class="mono">2h 15m</code>. TokenTray resolves the local reset timestamp and progress bar automatically.
-            </p>
-          </div>
-
-          <div class="two-col">
-            <div class="craft-card">
-              <div>
-                <label for="pgInput" class="field-label">Test TokenTray's flexible reset parser</label>
-                <div class="pg-input-group">
-                  <input
-                    id="pgInput"
-                    type="text"
-                    class="pg-input mono"
-                    value="2h 15m"
-                    placeholder="Try 4:30 PM, 18:45, 2h 15m, or 45m"
-                  />
-                  <button type="button" id="pgApplyBtn" class="btn btn-primary btn-sm tactile">
-                    Apply to Demo
+              <!-- Interactive Stage Control Strip -->
+              <div class="stage-footer-bar">
+                <span>
+                  Live interactive stage — click the Menu Bar clock, switch to <strong>Calendar</strong>, toggle <strong>Use</strong>, open <strong>Limit Hit</strong>, or press <code class="mono">⌘F</code>.
+                </span>
+                <div class="stage-footer-actions">
+                  <button type="button" id="simulateResetBtn" class="stage-link-btn tactile">
+                    Simulate Next Reset
+                  </button>
+                  <button type="button" id="resetDemoBtn" class="stage-link-btn tactile">
+                    Restore Defaults
                   </button>
                 </div>
-
-                <div class="chip-row" id="pgChips" aria-label="Sample time expressions">
-                  <button type="button" class="sample-chip tactile" data-expr="4:30 PM">4:30 PM</button>
-                  <button type="button" class="sample-chip tactile active" data-expr="2h 15m">2h 15m</button>
-                  <button type="button" class="sample-chip tactile" data-expr="18:45">18:45</button>
-                  <button type="button" class="sample-chip tactile" data-expr="45m">45m</button>
-                  <button type="button" class="sample-chip tactile" data-expr="1d 4h">1d 4h</button>
-                  <button type="button" class="sample-chip tactile" data-expr="9:00 AM">9:00 AM</button>
-                </div>
-              </div>
-
-              <div class="pg-result" id="pgResult" aria-live="polite">
-                <div class="pg-result-top">
-                  <span class="pg-kind-badge" id="pgModeBadge">Relative Duration</span>
-                  <span class="mono" style="font-size: 11.5px; color: var(--text-tertiary)" id="pgIsoPreview"></span>
-                </div>
-                <div class="pg-countdown-big" id="pgCountdown">02:15:00</div>
-                <div style="font-size: 13px; color: var(--text-secondary)" id="pgSummaryText">
-                  Resolves to local timestamp and ticks with tabular-nums precision.
-                </div>
-
-                <div class="pg-meta-grid">
-                  <div>
-                    <div class="pg-meta-label">Local Reset Display</div>
-                    <div class="pg-meta-val" id="pgClockVal">Ready at …</div>
-                  </div>
-                  <div>
-                    <div class="pg-meta-label">Compact Menu Bar Form</div>
-                    <div class="pg-meta-val mono" id="pgCompactVal">2h 15m</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="craft-card">
-              <div>
-                <h3 style="margin: 0 0 6px; font-size: 18px; font-weight: 650; letter-spacing: -0.015em">
-                  Smart auto-sorting &amp; accessible status signals
-                </h3>
-                <p style="margin: 0; font-size: 13.5px; color: var(--text-secondary)">
-                  Every account is ranked automatically so the next ready profile stays on top and the soonest-to-unlock account leads your cooldown list. Color is always paired with clear text labels and distinct dots.
-                </p>
-
-                <div class="status-legend-list">
-                  <div class="legend-row">
-                    <div class="legend-left">
-                      <span class="status-pill" style="background: var(--status-in-use-bg); color: var(--status-in-use)">In Use</span>
-                      <span class="legend-desc">Currently active in your open browser or CLI session</span>
-                    </div>
-                    <span class="legend-rank">Rank #1</span>
-                  </div>
-
-                  <div class="legend-row">
-                    <div class="legend-left">
-                      <span class="status-pill" style="background: var(--status-ready-bg); color: var(--status-ready)">Ready</span>
-                      <span class="legend-desc">Fresh quota available — click to copy account &amp; switch</span>
-                    </div>
-                    <span class="legend-rank">Rank #2</span>
-                  </div>
-
-                  <div class="legend-row">
-                    <div class="legend-left">
-                      <span class="status-pill" style="background: var(--status-cooling-bg); color: var(--status-cooling)">Cooling Down</span>
-                      <span class="legend-desc">5h rolling window or custom timer, sorted soonest first</span>
-                    </div>
-                    <span class="legend-rank">Rank #3</span>
-                  </div>
-
-                  <div class="legend-row">
-                    <div class="legend-left">
-                      <span class="status-pill" style="background: var(--status-weekly-bg); color: var(--status-weekly)">Weekly Cap</span>
-                      <span class="legend-desc">7-day cap active or weekly-only plan limit reached</span>
-                    </div>
-                    <span class="legend-rank">Rank #4</span>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 4B. Provider & Plan Preset Matrix -->
-      <section id="presets" class="section">
+      <!-- 4. Apple-Style Asymmetric Bento Showcase -->
+      <section id="features" class="section">
         <div class="container">
-          <div class="section-header">
-            <div class="section-eyebrow">Built-In Presets</div>
-            <h2>Tuned for real 5-hour windows and weekly caps.</h2>
+          <div class="section-header reveal-tile">
+            <div class="section-eyebrow">Precision Engineering</div>
+            <h2>Built for calm clarity across every reset window.</h2>
             <p>
-              Select a provider and plan tier to configure session duration and weekly cap behavior instantly — including weekly-only plans like Claude Ultra and ChatGPT Pro.
+              From natural-language cooldown entry and dual 5h + 7d clocks to a monthly reset calendar and zero-login JSON storage, every control stays direct and inspectable.
             </p>
           </div>
 
-          <div class="provider-tabs" role="tablist" aria-label="Select AI provider presets" id="presetTabs">
-            <button type="button" class="provider-tab tactile active" data-preset-provider="Gemini" role="tab" aria-selected="true">
-              <span data-provider-icon="Gemini"></span>
-              <span>Gemini</span>
-            </button>
-            <button type="button" class="provider-tab tactile" data-preset-provider="Claude" role="tab" aria-selected="false">
-              <span data-provider-icon="Claude"></span>
-              <span>Claude</span>
-            </button>
-            <button type="button" class="provider-tab tactile" data-preset-provider="ChatGPT / Codex" role="tab" aria-selected="false">
-              <span data-provider-icon="ChatGPT / Codex"></span>
-              <span>ChatGPT / Codex</span>
-            </button>
-            <button type="button" class="provider-tab tactile" data-preset-provider="Custom" role="tab" aria-selected="false">
-              <span data-provider-icon="Custom"></span>
-              <span>Custom</span>
-            </button>
-          </div>
+          <div class="bento-grid">
+            <!-- Tile A (Featured Wide): Natural-Time "Limit Hit" Parser -->
+            <article id="playground" class="bento-card bento-wide reveal-tile">
+              <div class="bento-split">
+                <div>
+                  <div class="bento-kicker">Natural-Time Parser</div>
+                  <h3 class="bento-title">Type what the chat banner told you.</h3>
+                  <p class="bento-copy">
+                    Paste an exact clock time like <code class="mono">4:30 PM</code>, 24-hour time like <code class="mono">18:45</code>, or a duration like <code class="mono">2h 15m</code>. TokenTray resolves the local reset timestamp and ticks automatically.
+                  </p>
 
-          <div class="preset-grid" id="presetGrid"></div>
-        </div>
-      </section>
+                  <label for="pgInput" class="sr-only">Test TokenTray's flexible reset parser</label>
+                  <div class="pg-input-group">
+                    <input
+                      id="pgInput"
+                      type="text"
+                      class="pg-input mono"
+                      value="2h 15m"
+                      placeholder="Try 4:30 PM, 18:45, 2h 15m, or 45m"
+                    />
+                    <button type="button" id="pgApplyBtn" class="btn btn-primary btn-sm tactile">
+                      Apply to Demo
+                    </button>
+                  </div>
 
-      <!-- 4C. 100% Local Privacy & Live Inspectable tokentray-data.json -->
-      <section id="privacy" class="section">
-        <div class="container">
-          <div class="section-header">
-            <div class="section-eyebrow">Zero Login · Zero Passwords</div>
-            <h2>Nothing leaves your disk.</h2>
-            <p>
-              TokenTray never asks for credentials, never scrapes browser cookies, and never talks to AI servers. Every timer and browser profile hint lives in one readable local JSON file.
-            </p>
-          </div>
+                  <div class="chip-row" id="pgChips" aria-label="Sample time expressions">
+                    <button type="button" class="sample-chip tactile" data-expr="4:30 PM">4:30 PM</button>
+                    <button type="button" class="sample-chip tactile active" data-expr="2h 15m">2h 15m</button>
+                    <button type="button" class="sample-chip tactile" data-expr="18:45">18:45</button>
+                    <button type="button" class="sample-chip tactile" data-expr="45m">45m</button>
+                    <button type="button" class="sample-chip tactile" data-expr="1d 4h">1d 4h</button>
+                    <button type="button" class="sample-chip tactile" data-expr="9:00 AM">9:00 AM</button>
+                  </div>
+                </div>
 
-          <div class="two-col">
-            <div class="craft-card">
+                <div class="pg-result" id="pgResult" aria-live="polite">
+                  <div class="pg-result-top">
+                    <span class="pg-kind-badge" id="pgModeBadge">Relative Duration</span>
+                    <span class="mono" style="font-size: 11.5px; color: var(--text-tertiary)" id="pgIsoPreview"></span>
+                  </div>
+                  <div class="pg-countdown-big" id="pgCountdown">02:15:00</div>
+                  <div style="font-size: 13px; color: var(--text-secondary)" id="pgSummaryText">
+                    Resolves to local timestamp and ticks with tabular-nums precision.
+                  </div>
+
+                  <div class="pg-meta-grid">
+                    <div>
+                      <div class="pg-meta-label">Local Reset Display</div>
+                      <div class="pg-meta-val" id="pgClockVal">Ready at …</div>
+                    </div>
+                    <div>
+                      <div class="pg-meta-label">Compact Menu Bar Form</div>
+                      <div class="pg-meta-val mono" id="pgCompactVal">2h 15m</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Tile B (Half): Dual-Clock Architecture (5h + 7d) -->
+            <article class="bento-card bento-half reveal-tile">
               <div>
-                <h3 style="margin: 0 0 6px; font-size: 18px; font-weight: 650; letter-spacing: -0.015em">
-                  Offline-first by architecture
-                </h3>
-                <p style="margin: 0; font-size: 13.5px; color: var(--text-secondary)">
-                  Built with Tauri v2 and Rust using the native OS WebView. No background cloud daemon, no telemetry endpoints, no hidden keychain reads.
+                <div class="bento-kicker">Dual Windows</div>
+                <h3 class="bento-title">5h rolling &amp; 7d weekly caps side by side.</h3>
+                <p class="bento-copy">
+                  Subscriptions like Claude Pro/Max, Gemini AI Pro, and Codex Plus enforce both short rolling bursts and 7-day capacity caps. Track both independently on a single row.
                 </p>
+              </div>
 
-                <div class="privacy-pillars">
-                  <div class="pillar">
-                    <h3>Zero Auth Risk</h3>
-                    <p>No passwords, API keys, or session tokens stored anywhere. Track accounts strictly by label &amp; browser profile hint.</p>
+              <div class="dual-preview-card">
+                <div class="dual-preview-head">
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <span data-provider-icon="Claude"></span>
+                    <strong style="font-size:13px">claude.studio@icloud.com</strong>
                   </div>
-                  <div class="pillar">
-                    <h3>Portable JSON Backup</h3>
-                    <p>Export and restore your entire setup anytime via <code class="mono">⌘E</code> / <code class="mono">⌘I</code> in clean JSON.</p>
+                  <span class="status-pill" style="background:var(--status-cooling-bg);color:var(--status-cooling)">Dual Tracked</span>
+                </div>
+
+                <div class="dual-meters-grid">
+                  <div class="dual-meter">
+                    <div class="dual-meter-top">
+                      <span>5H LIMIT</span>
+                      <span style="color:var(--status-cooling)">Session</span>
+                    </div>
+                    <div class="dual-meter-val" id="dualDemoSessionVal" style="color:var(--status-cooling)">00:24:12</div>
+                    <div class="progress-track">
+                      <div class="progress-fill" id="dualDemoSessionBar" style="transform:scaleX(0.92);background-color:var(--status-cooling-dot)"></div>
+                    </div>
                   </div>
-                  <div class="pillar">
-                    <h3>Native OS Alerts</h3>
-                    <p>Notifies once per reset the second a cooldown clears — complete with which browser profile to switch back to.</p>
+
+                  <div class="dual-meter">
+                    <div class="dual-meter-top">
+                      <span>7D WEEKLY</span>
+                      <span style="color:var(--status-weekly)">Cap</span>
+                    </div>
+                    <div class="dual-meter-val" id="dualDemoWeeklyVal" style="color:var(--status-weekly)">4d 12h</div>
+                    <div class="progress-track">
+                      <div class="progress-fill" id="dualDemoWeeklyBar" style="transform:scaleX(0.36);background-color:var(--status-weekly-dot)"></div>
+                    </div>
                   </div>
-                  <div class="pillar">
-                    <h3>Tiny Footprint</h3>
-                    <p>Stays alive quietly in your Menu Bar or System Tray when the window closes, using minimal native memory.</p>
-                  </div>
+                </div>
+
+                <div class="status-legend-row">
+                  <span class="status-pill" style="background:var(--status-in-use-bg);color:var(--status-in-use)">In Use</span>
+                  <span class="status-pill" style="background:var(--status-ready-bg);color:var(--status-ready)">Ready</span>
+                  <span class="status-pill" style="background:var(--status-cooling-bg);color:var(--status-cooling)">Cooling Down</span>
+                  <span class="status-pill" style="background:var(--status-weekly-bg);color:var(--status-weekly)">Weekly Cap</span>
                 </div>
               </div>
-            </div>
+            </article>
 
-            <div class="json-window">
-              <div class="json-topbar">
-                <div class="json-filename">
-                  <span>tokentray-data.json</span>
-                  <span class="json-live-tag">Synced with Stage</span>
-                </div>
-                <div style="display: flex; gap: 6px">
-                  <button type="button" id="copyJsonBtn" class="stage-link-btn tactile">Copy JSON</button>
-                  <button type="button" id="exportDemoBtn" class="stage-link-btn tactile">Export</button>
+            <!-- Tile C (Half): Reset Calendar & Timeline -->
+            <article class="bento-card bento-half reveal-tile">
+              <div>
+                <div class="bento-kicker">Reset Calendar</div>
+                <h3 class="bento-title">Every unlock mapped to the day it returns.</h3>
+                <p class="bento-copy">
+                  Switch to the built-in monthly Reset Calendar to see today's 5-hour unlocks alongside upcoming 7-day weekly cap resets in a focused day agenda.
+                </p>
+              </div>
+
+              <div class="mini-cal-card">
+                <div class="mini-cal-week" id="miniCalWeek"></div>
+                <div class="mini-cal-agenda" id="miniCalAgenda"></div>
+                <div style="display:flex;justify-content:flex-end;padding-top:2px">
+                  <button type="button" id="jumpToCalendarBtn" class="stage-link-btn tactile">
+                    Open Calendar in Demo
+                  </button>
                 </div>
               </div>
-              <pre class="json-pre" id="jsonOutput" aria-label="Live tokentray-data.json preview"></pre>
-            </div>
+            </article>
+
+            <!-- Tile D (Featured Wide): Context-Reactive Provider & Plan Presets Matrix -->
+            <article id="presets" class="bento-card bento-wide presets-tile reveal-tile" data-provider-aura="Gemini">
+              <div class="presets-head-row">
+                <div>
+                  <div class="bento-kicker">Built-In Presets</div>
+                  <h3 class="bento-title">Tuned for 14 real subscription tiers.</h3>
+                  <p class="bento-copy">
+                    Pick a provider to configure rolling windows and weekly caps automatically — including weekly-only tiers like Claude Ultra and ChatGPT Pro.
+                  </p>
+                </div>
+
+                <div class="provider-tabs" role="tablist" aria-label="Select AI provider presets" id="presetTabs">
+                  <button type="button" class="provider-tab tactile active" data-preset-provider="Gemini" role="tab" aria-selected="true">
+                    <span data-provider-icon="Gemini"></span>
+                    <span>Gemini</span>
+                  </button>
+                  <button type="button" class="provider-tab tactile" data-preset-provider="Claude" role="tab" aria-selected="false">
+                    <span data-provider-icon="Claude"></span>
+                    <span>Claude</span>
+                  </button>
+                  <button type="button" class="provider-tab tactile" data-preset-provider="ChatGPT / Codex" role="tab" aria-selected="false">
+                    <span data-provider-icon="ChatGPT / Codex"></span>
+                    <span>ChatGPT / Codex</span>
+                  </button>
+                  <button type="button" class="provider-tab tactile" data-preset-provider="Custom" role="tab" aria-selected="false">
+                    <span data-provider-icon="Custom"></span>
+                    <span>Custom</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="preset-grid" id="presetGrid"></div>
+            </article>
+
+            <!-- Tile E (Featured Wide): Zero Login & Live tokentray-data.json Inspector -->
+            <article id="privacy" class="bento-card bento-wide reveal-tile">
+              <div class="bento-split">
+                <div>
+                  <div class="bento-kicker">Zero Login · Zero Passwords</div>
+                  <h3 class="bento-title">Nothing leaves your disk.</h3>
+                  <p class="bento-copy">
+                    TokenTray never connects to AI providers, never reads browser cookies, and never stores passwords or API keys. Every timer and browser profile hint lives in one readable local JSON file.
+                  </p>
+
+                  <div class="privacy-pillars">
+                    <div class="pillar">
+                      <h4>Zero Auth Risk</h4>
+                      <p>Track accounts strictly by label &amp; browser profile hint (`Arc Work`, `CLI`).</p>
+                    </div>
+                    <div class="pillar">
+                      <h4>Portable JSON Backup</h4>
+                      <p>Export &amp; restore anytime via <code class="mono">⌘E</code> / <code class="mono">⌘I</code>.</p>
+                    </div>
+                    <div class="pillar">
+                      <h4>Native OS Alerts</h4>
+                      <p>Fires once per reset the second a cooled-down account becomes Ready.</p>
+                    </div>
+                    <div class="pillar">
+                      <h4>Tiny Native Footprint</h4>
+                      <p>Rust + Tauri v2 + native OS WebView. Stays alive quietly in the tray.</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="json-window">
+                  <div class="json-topbar">
+                    <div class="json-filename">
+                      <span>tokentray-data.json</span>
+                      <span class="json-live-tag">Synced with Stage</span>
+                    </div>
+                    <div style="display: flex; gap: 6px">
+                      <button type="button" id="copyJsonBtn" class="stage-link-btn tactile">Copy JSON</button>
+                      <button type="button" id="exportDemoBtn" class="stage-link-btn tactile">Export</button>
+                    </div>
+                  </div>
+                  <pre class="json-pre" id="jsonOutput" aria-label="Live tokentray-data.json preview"></pre>
+                </div>
+              </div>
+            </article>
           </div>
         </div>
       </section>
@@ -650,16 +710,16 @@
       <!-- 5. Download & Build from Source -->
       <section id="download" class="section">
         <div class="container">
-          <div class="section-header">
+          <div class="section-header reveal-tile">
             <div class="section-eyebrow">Native Installers</div>
             <h2>Download TokenTray.</h2>
             <p id="downloadSubtitle">
-              Signed-free open-source native builds from GitHub Releases for macOS 11+ and Windows 10/11.
+              Open-source native builds from GitHub Releases for macOS 11+ and Windows 10/11.
             </p>
           </div>
 
           <div class="download-grid">
-            <div class="dl-card" id="dlCardMac">
+            <div class="dl-card reveal-tile" id="dlCardMac">
               <div>
                 <div class="dl-card-head">
                   <div class="dl-os-row">
@@ -695,7 +755,7 @@
               </div>
             </div>
 
-            <div class="dl-card" id="dlCardWin">
+            <div class="dl-card reveal-tile" id="dlCardWin">
               <div>
                 <div class="dl-card-head">
                   <div class="dl-os-row">
@@ -741,7 +801,7 @@
             </div>
           </div>
 
-          <div class="source-strip">
+          <div class="source-strip reveal-tile">
             <div>
               <div style="font-size: 13.5px; font-weight: 650; margin-bottom: 2px">
                 Build from source

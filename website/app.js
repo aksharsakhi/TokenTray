@@ -101,13 +101,6 @@
     return null;
   }
 
-  function getActiveStartedAt(account, nowMs) {
-    var st = deriveAccountStatus(account, nowMs);
-    if (st === "weekly_cap") return account.weeklyWindow.startedAt || null;
-    if (st === "cooling_down") return account.sessionWindow.startedAt || null;
-    return null;
-  }
-
   var STATUS_RANK = { in_use: 0, ready: 1, cooling_down: 2, weekly_cap: 3 };
 
   function sortAccounts(list, nowMs) {
@@ -246,6 +239,10 @@
     return null;
   }
 
+  function toDateKey(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
   // =========================================================================
   // 4. Initial Demo Dataset
   // =========================================================================
@@ -342,11 +339,24 @@
   }
 
   // =========================================================================
-  // 5. Application State
+  // 5. Application & Finish State
   // =========================================================================
+  var FINISH_LABELS = {
+    midnight: "Midnight Navy",
+    cobalt: "Deep Cobalt",
+    obsidian: "Obsidian",
+    arctic: "Arctic Light"
+  };
+
+  var nowBoot = new Date();
+  var initialFinish = document.documentElement.getAttribute("data-finish") || "midnight";
+
   var state = {
+    finish: initialFinish,
+    lastDarkFinish: initialFinish === "arctic" ? "midnight" : initialFinish,
     accounts: createInitialAccounts(Date.now()),
     providerFilter: "All",
+    hoverProvider: null,
     statusFilter: "all",
     searchQuery: "",
     sidebarOpen: true,
@@ -361,10 +371,9 @@
     pgTargetIso: new Date(Date.now() + 135 * 60000).toISOString(),
     pgKind: "duration",
     isHoveringStage: false,
-    calDateKey: (function () {
-      var d = new Date();
-      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-    })()
+    calYear: nowBoot.getFullYear(),
+    calMonth: nowBoot.getMonth(),
+    calDateKey: toDateKey(nowBoot)
   };
 
   var STATUS_META = {
@@ -375,10 +384,8 @@
   };
 
   // =========================================================================
-  // 6. Theme & OS Awareness & Live GitHub Releases Hydration
+  // 6. Dynamic Finishes, Provider Aura, Scroll Motion & Release API
   // =========================================================================
-  var themeMedia = window.matchMedia("(prefers-color-scheme: dark)");
-
   function updateThemeIcons() {
     var isDark = document.documentElement.classList.contains("dark");
     var sunSvg =
@@ -397,25 +404,99 @@
     }
   }
 
-  function toggleTheme() {
-    var nextDark = !document.documentElement.classList.contains("dark");
-    document.documentElement.classList.toggle("dark", nextDark);
+  function applyFinish(finish) {
+    if (!FINISH_LABELS[finish]) finish = "midnight";
+    state.finish = finish;
+    if (finish !== "arctic") state.lastDarkFinish = finish;
+
+    document.documentElement.setAttribute("data-finish", finish);
+    document.documentElement.classList.toggle("dark", finish !== "arctic");
+
     try {
-      localStorage.setItem("tokentray_site_theme", nextDark ? "dark" : "light");
+      localStorage.setItem("tokentray_site_finish", finish);
+      localStorage.setItem("tokentray_site_theme", finish === "arctic" ? "light" : "dark");
     } catch (e) {}
+
+    var labelEl = document.getElementById("activeFinishName");
+    if (labelEl) labelEl.textContent = FINISH_LABELS[finish];
+
+    document.querySelectorAll("#heroFinishSwitcher .finish-dot").forEach(function (dot) {
+      var active = dot.getAttribute("data-finish") === finish;
+      dot.classList.toggle("active", active);
+      dot.setAttribute("aria-checked", String(active));
+    });
+
     updateThemeIcons();
     renderJsonInspector();
   }
 
-  themeMedia.addEventListener("change", function (e) {
-    try {
-      if (!localStorage.getItem("tokentray_site_theme")) {
-        document.documentElement.classList.toggle("dark", e.matches);
-        updateThemeIcons();
-        renderJsonInspector();
-      }
-    } catch (err) {}
-  });
+  function toggleTheme() {
+    if (state.finish === "arctic") {
+      applyFinish(state.lastDarkFinish || "midnight");
+    } else {
+      applyFinish("arctic");
+    }
+  }
+
+  function syncStageAura() {
+    var shell = document.getElementById("stageShell");
+    if (!shell) return;
+    var aura = state.hoverProvider || (state.providerFilter !== "All" ? state.providerFilter : "All");
+    shell.setAttribute("data-provider-aura", aura);
+  }
+
+  function setupScrollReactiveAtmosphere() {
+    var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var tiles = document.querySelectorAll(".reveal-tile");
+
+    if (reduced || typeof IntersectionObserver === "undefined") {
+      tiles.forEach(function (el) { el.classList.add("is-visible"); });
+      return;
+    }
+
+    var io = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -30px 0px" }
+    );
+    tiles.forEach(function (el) { io.observe(el); });
+
+    // Leaf-node GPU scroll parallax on ambient orbs (no CSS var inheritance)
+    var orb1 = document.getElementById("ambientOrbPrimary");
+    var orb2 = document.getElementById("ambientOrbSecondary");
+    if (!orb1 || !orb2) return;
+
+    var ticking = false;
+    var updateOrbs = function () {
+      ticking = false;
+      var y = window.scrollY || window.pageYOffset || 0;
+      var maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      var p = Math.min(1, Math.max(0, y / maxScroll));
+      var shiftX1 = Math.sin(p * Math.PI) * 55;
+      var shiftY1 = p * 80;
+      var shiftX2 = -p * 70;
+      var shiftY2 = p * 120;
+      orb1.style.transform = "translate3d(calc(-50% + " + shiftX1.toFixed(1) + "px), " + shiftY1.toFixed(1) + "px, 0)";
+      orb2.style.transform = "translate3d(" + shiftX2.toFixed(1) + "px, " + shiftY2.toFixed(1) + "px, 0)";
+    };
+
+    window.addEventListener(
+      "scroll",
+      function () {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(updateOrbs);
+        }
+      },
+      { passive: true }
+    );
+  }
 
   function applyOsAwareness() {
     var ua = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || "";
@@ -562,7 +643,7 @@
   }
 
   // =========================================================================
-  // 8. Stats, Menu Bar Sync & Stage Rendering
+  // 8. Stats, Menu Bar Sync, Dual Limits & Calendar Stage Rendering
   // =========================================================================
   function computeStats(nowMs) {
     var readyCount = 0;
@@ -629,7 +710,6 @@
     if (trayCoolingEl) trayCoolingEl.textContent = coolingLine;
     if (trayNextEl) trayNextEl.textContent = nextLine;
 
-    // Sidebar counts
     var provCounts = { Gemini: 0, Claude: 0, "ChatGPT / Codex": 0, Custom: 0 };
     for (var i = 0; i < state.accounts.length; i++) {
       var p = state.accounts[i].provider;
@@ -649,7 +729,6 @@
     setTxt("sbCountCodex", provCounts["ChatGPT / Codex"]);
     setTxt("sbCountCustom", provCounts.Custom);
 
-    // Summary bar inside mac-content
     var summaryBar = document.getElementById("summaryBar");
     if (summaryBar) {
       var leftParts = [];
@@ -766,9 +845,6 @@
   function renderAccountRowHtml(account, nowMs, placement) {
     var status = deriveAccountStatus(account, nowMs);
     var meta = STATUS_META[status];
-    var isCooling = status === "cooling_down" || status === "weekly_cap";
-    var activeResetAt = getActiveResetAt(account, nowMs);
-    var activeStartedAt = getActiveStartedAt(account, nowMs);
     var isCopied = state.copiedId === account.id;
     var isPopOpen = state.openPopoverId === account.id;
 
@@ -789,10 +865,12 @@
       var sHrs = Math.round((account.sessionWindow.durationMinutes / 60) * 10) / 10;
       if (sessionActive) {
         var sRem = Math.max(0, Date.parse(account.sessionWindow.resetAt) - nowMs);
+        var sPct = computeProgressPercent(account.sessionWindow.startedAt, account.sessionWindow.resetAt, account.sessionWindow.durationMinutes, nowMs);
         dualChips.push(
           '<div class="limit-chip" style="background:var(--status-cooling-bg)">' +
           '  <div class="limit-chip-top"><span class="limit-chip-label">' + sHrs + 'h Limit</span><span class="limit-chip-val" data-countdown-id="' + escapeHtml(account.id) + '" style="color:var(--status-cooling)">' + formatCountdown(sRem) + "</span></div>" +
-          '  <div style="font-size:10px;color:var(--text-secondary)" data-clock-id="' + escapeHtml(account.id) + '">' + escapeHtml(formatResetClockTime(account.sessionWindow.resetAt, nowMs)) + "</div>" +
+          '  <div class="limit-chip-clock" data-clock-id="' + escapeHtml(account.id) + '">' + escapeHtml(formatResetClockTime(account.sessionWindow.resetAt, nowMs)) + "</div>" +
+          '  <div class="progress-track"><div class="progress-fill" data-progress-id="' + escapeHtml(account.id) + '" style="transform:scaleX(' + (sPct / 100).toFixed(4) + ');background-color:var(--status-cooling-dot)"></div></div>' +
           "</div>"
         );
       } else {
@@ -803,14 +881,17 @@
         );
       }
     }
+
     if (account.weeklyWindow.enabled) {
       var wDays = account.weeklyWindow.durationDays || 7;
       if (weeklyActive) {
         var wRem = Math.max(0, Date.parse(account.weeklyWindow.resetAt) - nowMs);
+        var wPct = computeProgressPercent(account.weeklyWindow.startedAt, account.weeklyWindow.resetAt, wDays * 24 * 60, nowMs);
         dualChips.push(
           '<div class="limit-chip" style="background:var(--status-weekly-bg)">' +
-          '  <div class="limit-chip-top"><span class="limit-chip-label">' + wDays + 'd Weekly</span><span class="limit-chip-val" style="color:var(--status-weekly)">' + formatCompactDuration(wRem) + "</span></div>" +
-          '  <div style="font-size:10px;color:var(--text-secondary)">' + escapeHtml(formatResetClockTime(account.weeklyWindow.resetAt, nowMs)) + "</div>" +
+          '  <div class="limit-chip-top"><span class="limit-chip-label">' + wDays + 'd Weekly</span><span class="limit-chip-val" data-weekly-countdown-id="' + escapeHtml(account.id) + '" style="color:var(--status-weekly)">' + formatCompactDuration(wRem) + "</span></div>" +
+          '  <div class="limit-chip-clock" data-weekly-clock-id="' + escapeHtml(account.id) + '">' + escapeHtml(formatResetClockTime(account.weeklyWindow.resetAt, nowMs)) + "</div>" +
+          '  <div class="progress-track"><div class="progress-fill" data-weekly-progress-id="' + escapeHtml(account.id) + '" style="transform:scaleX(' + (wPct / 100).toFixed(4) + ');background-color:var(--status-weekly-dot)"></div></div>' +
           "</div>"
         );
       } else {
@@ -874,37 +955,28 @@
     );
   }
 
-  function renderCalendarViewHtml(nowMs) {
-    var nowDate = new Date(nowMs);
-    var year = nowDate.getFullYear();
-    var month = nowDate.getMonth();
-    var todayKey = year + "-" + String(month + 1).padStart(2, "0") + "-" + String(nowDate.getDate()).padStart(2, "0");
-
+  function collectResetEvents(nowMs) {
     var events = [];
     for (var i = 0; i < state.accounts.length; i++) {
       var acc = state.accounts[i];
       if (acc.sessionWindow.enabled && acc.sessionWindow.resetAt && Date.parse(acc.sessionWindow.resetAt) > nowMs) {
         var sd = new Date(acc.sessionWindow.resetAt);
-        events.push({
-          account: acc,
-          kind: "session",
-          ms: sd.getTime(),
-          iso: acc.sessionWindow.resetAt,
-          dateKey: sd.getFullYear() + "-" + String(sd.getMonth() + 1).padStart(2, "0") + "-" + String(sd.getDate()).padStart(2, "0")
-        });
+        events.push({ account: acc, kind: "session", ms: sd.getTime(), iso: acc.sessionWindow.resetAt, dateKey: toDateKey(sd) });
       }
       if (acc.weeklyWindow.enabled && acc.weeklyWindow.resetAt && Date.parse(acc.weeklyWindow.resetAt) > nowMs) {
         var wd = new Date(acc.weeklyWindow.resetAt);
-        events.push({
-          account: acc,
-          kind: "weekly",
-          ms: wd.getTime(),
-          iso: acc.weeklyWindow.resetAt,
-          dateKey: wd.getFullYear() + "-" + String(wd.getMonth() + 1).padStart(2, "0") + "-" + String(wd.getDate()).padStart(2, "0")
-        });
+        events.push({ account: acc, kind: "weekly", ms: wd.getTime(), iso: acc.weeklyWindow.resetAt, dateKey: toDateKey(wd) });
       }
     }
     events.sort(function (a, b) { return a.ms - b.ms; });
+    return events;
+  }
+
+  function renderCalendarViewHtml(nowMs) {
+    var todayKey = toDateKey(new Date(nowMs));
+    var year = state.calYear;
+    var month = state.calMonth;
+    var events = collectResetEvents(nowMs);
 
     var first = new Date(year, month, 1);
     var startOffset = first.getDay();
@@ -912,16 +984,16 @@
     var cells = [];
     for (var p = startOffset - 1; p >= 0; p--) {
       var prevD = new Date(year, month, -p);
-      cells.push({ d: prevD, inMonth: false, key: prevD.getFullYear() + "-" + String(prevD.getMonth() + 1).padStart(2, "0") + "-" + String(prevD.getDate()).padStart(2, "0") });
+      cells.push({ d: prevD, inMonth: false, key: toDateKey(prevD) });
     }
     for (var day = 1; day <= daysInMonth; day++) {
       var curD = new Date(year, month, day);
-      cells.push({ d: curD, inMonth: true, key: curD.getFullYear() + "-" + String(curD.getMonth() + 1).padStart(2, "0") + "-" + String(curD.getDate()).padStart(2, "0") });
+      cells.push({ d: curD, inMonth: true, key: toDateKey(curD) });
     }
     while (cells.length % 7 !== 0) {
       var nDay = cells.length - startOffset - daysInMonth + 1;
       var nxtD = new Date(year, month + 1, nDay);
-      cells.push({ d: nxtD, inMonth: false, key: nxtD.getFullYear() + "-" + String(nxtD.getMonth() + 1).padStart(2, "0") + "-" + String(nxtD.getDate()).padStart(2, "0") });
+      cells.push({ d: nxtD, inMonth: false, key: toDateKey(nxtD) });
     }
 
     var monthTitle = first.toLocaleDateString([], { month: "long", year: "numeric" });
@@ -944,7 +1016,7 @@
 
     var selEvs = events.filter(function (ev) { return ev.dateKey === state.calDateKey; });
     var agendaHtml = selEvs.length === 0
-      ? '<div style="padding:14px;font-size:12px;color:var(--text-tertiary);text-align:center">No resets scheduled on ' + escapeHtml(state.calDateKey) + ". Click a highlighted day or trigger Limit Hit.</div>"
+      ? '<div style="padding:14px;font-size:12px;color:var(--text-tertiary);text-align:center">No resets scheduled on ' + escapeHtml(state.calDateKey) + ". Select a highlighted day or trigger Limit Hit.</div>"
       : selEvs.map(function (ev) {
           var col = ev.kind === "weekly" ? "var(--status-weekly)" : "var(--status-cooling)";
           return (
@@ -960,7 +1032,14 @@
 
     return (
       '<div class="cal-wrap">' +
-      '  <div class="cal-head"><span>' + escapeHtml(monthTitle) + '</span><span style="font-size:11.5px;color:var(--text-tertiary)">' + events.length + " scheduled resets</span></div>" +
+      '  <div class="cal-head">' +
+      '    <div><span>' + escapeHtml(monthTitle) + '</span> <span style="font-size:11.5px;color:var(--text-tertiary);font-weight:500;margin-left:6px">' + events.length + " scheduled</span></div>" +
+      '    <div class="cal-nav">' +
+      '      <button type="button" class="mini-btn tactile" data-action="cal-prev" aria-label="Previous month">‹</button>' +
+      '      <button type="button" class="mini-btn tactile" data-action="cal-today">Today</button>' +
+      '      <button type="button" class="mini-btn tactile" data-action="cal-next" aria-label="Next month">›</button>' +
+      "    </div>" +
+      "  </div>" +
       '  <div class="cal-grid">' +
       '    <div class="cal-weekdays"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>' +
       '    <div class="cal-days">' + cellsHtml + "</div>" +
@@ -970,10 +1049,98 @@
     );
   }
 
+  function renderBentoCalendarPreview(nowMs) {
+    var weekEl = document.getElementById("miniCalWeek");
+    var agendaEl = document.getElementById("miniCalAgenda");
+    if (!weekEl || !agendaEl) return;
+
+    var events = collectResetEvents(nowMs);
+    var base = new Date(nowMs);
+    var daysHtml = [];
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(base);
+      d.setDate(base.getDate() + i);
+      var key = toDateKey(d);
+      var dayEvs = events.filter(function (ev) { return ev.dateKey === key; });
+      var dow = d.toLocaleDateString([], { weekday: "short" });
+      var dots = dayEvs.slice(0, 3).map(function (ev) {
+        var col = ev.kind === "weekly" ? "var(--status-weekly-dot)" : "var(--status-cooling-dot)";
+        return '<span class="mini-cal-dot" style="background-color:' + col + '"></span>';
+      }).join("");
+      daysHtml.push(
+        '<div class="mini-cal-day' + (i === 0 ? " is-highlight" : "") + '">' +
+        '  <span class="mini-cal-dow">' + escapeHtml(dow) + "</span>" +
+        '  <span class="mini-cal-num tabular">' + d.getDate() + "</span>" +
+        '  <div class="mini-cal-dots">' + dots + "</div>" +
+        "</div>"
+      );
+    }
+    weekEl.innerHTML = daysHtml.join("");
+
+    var upcoming = events.slice(0, 2);
+    if (upcoming.length === 0) {
+      agendaEl.innerHTML = '<div class="mini-agenda-item"><span style="color:var(--text-tertiary)">No active cooldowns scheduled.</span></div>';
+    } else {
+      agendaEl.innerHTML = upcoming.map(function (ev) {
+        var col = ev.kind === "weekly" ? "var(--status-weekly)" : "var(--status-cooling)";
+        var tag = ev.kind === "weekly" ? "7d Weekly" : "5h Session";
+        return (
+          '<div class="mini-agenda-item">' +
+          '  <span style="display:inline-flex;align-items:center;gap:7px;min-width:0">' +
+          providerSvg(ev.account.provider, 14) +
+          '    <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escapeHtml(ev.account.label) + "</strong>" +
+          '    <span style="color:var(--text-tertiary)">· ' + tag + "</span>" +
+          "  </span>" +
+          '  <span class="mono" style="font-weight:600;color:' + col + ';white-space:nowrap">' + escapeHtml(formatResetClockTime(ev.iso, nowMs)) + "</span>" +
+          "</div>"
+        );
+      }).join("");
+    }
+  }
+
+  function renderBentoDualDemo(nowMs) {
+    var sessionAcc = state.accounts.find(function (a) {
+      return a.sessionWindow.enabled && a.sessionWindow.resetAt && Date.parse(a.sessionWindow.resetAt) > nowMs;
+    });
+    var weeklyAcc = state.accounts.find(function (a) {
+      return a.weeklyWindow.enabled && a.weeklyWindow.resetAt && Date.parse(a.weeklyWindow.resetAt) > nowMs;
+    });
+
+    var sValEl = document.getElementById("dualDemoSessionVal");
+    var sBarEl = document.getElementById("dualDemoSessionBar");
+    var wValEl = document.getElementById("dualDemoWeeklyVal");
+    var wBarEl = document.getElementById("dualDemoWeeklyBar");
+
+    if (sValEl && sBarEl) {
+      if (sessionAcc) {
+        var sRem = Math.max(0, Date.parse(sessionAcc.sessionWindow.resetAt) - nowMs);
+        var sPct = computeProgressPercent(sessionAcc.sessionWindow.startedAt, sessionAcc.sessionWindow.resetAt, sessionAcc.sessionWindow.durationMinutes, nowMs);
+        sValEl.textContent = formatCountdown(sRem);
+        sBarEl.style.transform = "scaleX(" + (sPct / 100).toFixed(4) + ")";
+      } else {
+        sValEl.textContent = "Ready";
+        sBarEl.style.transform = "scaleX(1)";
+      }
+    }
+
+    if (wValEl && wBarEl) {
+      if (weeklyAcc) {
+        var wRem = Math.max(0, Date.parse(weeklyAcc.weeklyWindow.resetAt) - nowMs);
+        var wPct = computeProgressPercent(weeklyAcc.weeklyWindow.startedAt, weeklyAcc.weeklyWindow.resetAt, (weeklyAcc.weeklyWindow.durationDays || 7) * 24 * 60, nowMs);
+        wValEl.textContent = formatCompactDuration(wRem);
+        wBarEl.style.transform = "scaleX(" + (wPct / 100).toFixed(4) + ")";
+      } else {
+        wValEl.textContent = "Ready";
+        wBarEl.style.transform = "scaleX(1)";
+      }
+    }
+  }
+
   function renderStageFull() {
     var nowMs = Date.now();
     var stats = computeStats(nowMs);
     updateTrayAndSummary(stats);
+    syncStageAura();
 
     var titleEl = document.getElementById("toolbarTitle");
     if (titleEl) {
@@ -986,6 +1153,9 @@
 
     var container = document.getElementById("accountGroups");
     if (!container) return;
+
+    renderBentoCalendarPreview(nowMs);
+    renderBentoDualDemo(nowMs);
 
     if (state.statusFilter === "calendar") {
       container.innerHTML = renderCalendarViewHtml(nowMs);
@@ -1097,28 +1267,32 @@
       var stats = computeStats(nowMs);
       updateTrayAndSummary(stats);
 
-      // Update countdown numerals & progress bars in place so popover inputs never lose focus!
       for (var k = 0; k < state.accounts.length; k++) {
         var item = state.accounts[k];
-        var st = deriveAccountStatus(item, nowMs);
-        if (st === "cooling_down" || st === "weekly_cap") {
-          var resetAt = getActiveResetAt(item, nowMs);
-          var startedAt = getActiveStartedAt(item, nowMs);
-          if (!resetAt) continue;
-          var msRem = Math.max(0, Date.parse(resetAt) - nowMs);
-          var fallback = st === "weekly_cap" ? 7 * 24 * 60 : item.sessionWindow.durationMinutes;
-          var pct = computeProgressPercent(startedAt, resetAt, fallback, nowMs);
-
+        if (item.sessionWindow.enabled && item.sessionWindow.resetAt && Date.parse(item.sessionWindow.resetAt) > nowMs) {
+          var sRem = Math.max(0, Date.parse(item.sessionWindow.resetAt) - nowMs);
+          var sPct = computeProgressPercent(item.sessionWindow.startedAt, item.sessionWindow.resetAt, item.sessionWindow.durationMinutes, nowMs);
           var cdEl = document.querySelector('[data-countdown-id="' + item.id + '"]');
-          if (cdEl) cdEl.textContent = formatCountdown(msRem);
-
+          if (cdEl) cdEl.textContent = formatCountdown(sRem);
           var clEl = document.querySelector('[data-clock-id="' + item.id + '"]');
-          if (clEl) clEl.textContent = formatResetClockTime(resetAt, nowMs);
-
+          if (clEl) clEl.textContent = formatResetClockTime(item.sessionWindow.resetAt, nowMs);
           var prEl = document.querySelector('[data-progress-id="' + item.id + '"]');
-          if (prEl) prEl.style.transform = "scaleX(" + (pct / 100).toFixed(4) + ")";
+          if (prEl) prEl.style.transform = "scaleX(" + (sPct / 100).toFixed(4) + ")";
+        }
+
+        if (item.weeklyWindow.enabled && item.weeklyWindow.resetAt && Date.parse(item.weeklyWindow.resetAt) > nowMs) {
+          var wRem = Math.max(0, Date.parse(item.weeklyWindow.resetAt) - nowMs);
+          var wPct = computeProgressPercent(item.weeklyWindow.startedAt, item.weeklyWindow.resetAt, (item.weeklyWindow.durationDays || 7) * 24 * 60, nowMs);
+          var wCdEl = document.querySelector('[data-weekly-countdown-id="' + item.id + '"]');
+          if (wCdEl) wCdEl.textContent = formatCompactDuration(wRem);
+          var wClEl = document.querySelector('[data-weekly-clock-id="' + item.id + '"]');
+          if (wClEl) wClEl.textContent = formatResetClockTime(item.weeklyWindow.resetAt, nowMs);
+          var wPrEl = document.querySelector('[data-weekly-progress-id="' + item.id + '"]');
+          if (wPrEl) wPrEl.style.transform = "scaleX(" + (wPct / 100).toFixed(4) + ")";
         }
       }
+
+      renderBentoDualDemo(nowMs);
     }
 
     updatePlaygroundLiveTick(nowMs);
@@ -1191,9 +1365,14 @@
   }
 
   // =========================================================================
-  // 10. Provider & Plan Preset Matrix
+  // 10. Provider & Plan Preset Matrix (with Dynamic Provider Aura)
   // =========================================================================
   function renderPresetMatrix() {
+    var presetsTile = document.getElementById("presets");
+    if (presetsTile) {
+      presetsTile.setAttribute("data-provider-aura", state.activePresetProvider);
+    }
+
     var tabs = document.querySelectorAll("#presetTabs .provider-tab");
     tabs.forEach(function (tab) {
       var p = tab.getAttribute("data-preset-provider");
@@ -1216,6 +1395,10 @@
         } else if (preset.provider === "Custom") {
           badgeClass += " custom-badge";
           badgeText = "Configurable";
+        } else if (preset.sessionDurationMinutes === 1440) {
+          badgeText = "24h Window";
+        } else if (preset.sessionDurationMinutes === 180) {
+          badgeText = "3h Session";
         }
 
         var sessionVal = preset.sessionEnabled
@@ -1258,6 +1441,7 @@
       version: 1,
       settings: {
         theme: isDark ? "dark" : "light",
+        finish: state.finish,
         notificationsEnabled: true,
         launchAtStartup: false
       },
@@ -1394,17 +1578,24 @@
   // 13. Event Wiring
   // =========================================================================
   function init() {
-    // Hydrate provider icons in sidebar & preset tabs
     document.querySelectorAll("[data-provider-icon]").forEach(function (slot) {
       var provider = slot.getAttribute("data-provider-icon");
       slot.innerHTML = providerSvg(provider, 15);
     });
 
-    updateThemeIcons();
+    applyFinish(state.finish);
     applyOsAwareness();
     hydrateGitHubRelease();
+    setupScrollReactiveAtmosphere();
     updateMenubarClock();
     window.setInterval(updateMenubarClock, 15000);
+
+    // Finish switcher in Hero
+    document.getElementById("heroFinishSwitcher").addEventListener("click", function (e) {
+      var dot = e.target.closest("[data-finish]");
+      if (!dot) return;
+      applyFinish(dot.getAttribute("data-finish"));
+    });
 
     // Theme toggles
     document.getElementById("themeToggle").addEventListener("click", toggleTheme);
@@ -1414,6 +1605,23 @@
     var desktopStage = document.getElementById("desktopStage");
     desktopStage.addEventListener("mouseenter", function () { state.isHoveringStage = true; });
     desktopStage.addEventListener("mouseleave", function () { state.isHoveringStage = false; });
+
+    // Context-Reactive Provider Hover Glow on Stage Sidebar
+    var sidebarEl = document.getElementById("macSidebar");
+    sidebarEl.addEventListener("mouseover", function (e) {
+      var item = e.target.closest("[data-provider]");
+      var nextHover = item ? item.getAttribute("data-provider") : null;
+      if (state.hoverProvider !== nextHover) {
+        state.hoverProvider = nextHover;
+        syncStageAura();
+      }
+    });
+    sidebarEl.addEventListener("mouseleave", function () {
+      if (state.hoverProvider !== null) {
+        state.hoverProvider = null;
+        syncStageAura();
+      }
+    });
 
     // Tray Menu Bar trigger & dropdown
     document.getElementById("trayTrigger").addEventListener("click", function (e) {
@@ -1470,8 +1678,18 @@
       renderStageFull();
     };
 
-    document.getElementById("macSidebar").addEventListener("click", function (e) { handleFilterClick(e.target); });
+    sidebarEl.addEventListener("click", function (e) { handleFilterClick(e.target); });
     document.getElementById("mobileFilterBar").addEventListener("click", function (e) { handleFilterClick(e.target); });
+
+    // Jump to Calendar from Bento Tile C
+    document.getElementById("jumpToCalendarBtn").addEventListener("click", function () {
+      state.providerFilter = "All";
+      state.statusFilter = "calendar";
+      state.openPopoverId = null;
+      syncFilterSelection();
+      renderStageFull();
+      document.getElementById("stage").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
 
     // Search field
     var searchInput = document.getElementById("stageSearchInput");
@@ -1498,7 +1716,7 @@
       renderStageFull();
     });
 
-    // Scoped keyboard shortcuts (Cmd/Ctrl+F inside stage, / outside inputs, Escape)
+    // Scoped keyboard shortcuts
     document.addEventListener("keydown", function (e) {
       var tag = document.activeElement && document.activeElement.tagName;
       var inTextInput = tag === "INPUT" || tag === "TEXTAREA";
@@ -1536,7 +1754,6 @@
       var stats = computeStats(nowMs);
       var target = stats.nextResetAccount;
       if (!target) {
-        // Put the first non-weekly available account into a 3-second cooldown!
         target = state.accounts.find(function (a) { return a.sessionWindow.enabled; }) || state.accounts[0];
         if (!target) return;
       }
@@ -1577,6 +1794,34 @@
 
       if (action === "cal-day") {
         state.calDateKey = btn.getAttribute("data-day");
+        renderStageFull();
+        return;
+      }
+      if (action === "cal-prev") {
+        if (state.calMonth === 0) {
+          state.calYear -= 1;
+          state.calMonth = 11;
+        } else {
+          state.calMonth -= 1;
+        }
+        renderStageFull();
+        return;
+      }
+      if (action === "cal-next") {
+        if (state.calMonth === 11) {
+          state.calYear += 1;
+          state.calMonth = 0;
+        } else {
+          state.calMonth += 1;
+        }
+        renderStageFull();
+        return;
+      }
+      if (action === "cal-today") {
+        var td = new Date();
+        state.calYear = td.getFullYear();
+        state.calMonth = td.getMonth();
+        state.calDateKey = toDateKey(td);
         renderStageFull();
         return;
       }
@@ -1782,6 +2027,7 @@
         },
         weeklyWindow: {
           enabled: preset ? preset.weeklyEnabled : false,
+          durationDays: 7,
           startedAt: null,
           resetAt: null
         },
@@ -1834,12 +2080,22 @@
       document.getElementById("stage").scrollIntoView({ behavior: "smooth", block: "start" });
     });
 
-    // Preset tabs wiring
-    document.getElementById("presetTabs").addEventListener("click", function (e) {
+    // Preset tabs wiring (click + hover aura)
+    var presetTabsEl = document.getElementById("presetTabs");
+    presetTabsEl.addEventListener("click", function (e) {
       var tab = e.target.closest("[data-preset-provider]");
       if (!tab) return;
       state.activePresetProvider = tab.getAttribute("data-preset-provider");
       renderPresetMatrix();
+    });
+    presetTabsEl.addEventListener("mouseover", function (e) {
+      var tab = e.target.closest("[data-preset-provider]");
+      var tile = document.getElementById("presets");
+      if (tab && tile) tile.setAttribute("data-provider-aura", tab.getAttribute("data-preset-provider"));
+    });
+    presetTabsEl.addEventListener("mouseleave", function () {
+      var tile = document.getElementById("presets");
+      if (tile) tile.setAttribute("data-provider-aura", state.activePresetProvider);
     });
 
     // JSON Copy & Export wiring
